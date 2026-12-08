@@ -6,8 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Hipo">
-<meta name="theme-color" content="#ffe0cf" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" id="themeColor" content="#ffe0cf">
 <title>Hipo · casas y hipotecas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,7 +19,7 @@
     --r:28px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{background:var(--bg)}
+  html,body{background:var(--bg);overflow-x:hidden}
   body{font-family:"Plus Jakarta Sans",-apple-system,system-ui,sans-serif;color:var(--ink);font-size:16px;line-height:1.4;
     -webkit-font-smoothing:antialiased;min-height:100vh;font-variant-numeric:tabular-nums}
   body::before{content:"";position:absolute;top:0;left:0;right:0;height:420px;z-index:0;pointer-events:none;
@@ -102,7 +101,9 @@
   .view{display:none} .view.on{display:block}
   .card{background:var(--white);border-radius:var(--r);padding:20px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.03)}
   .card h3{font-size:17px;font-weight:800;margin-bottom:14px;letter-spacing:-.01em}
-  .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .fields > *{min-width:0}
+  .f input{width:100%}
   @media (max-width:400px){.fields{grid-template-columns:1fr}}
   .f{background:var(--bg);border-radius:18px;padding:10px 14px}
   .f label{display:block;font-size:13px;font-weight:600;color:var(--muted)}
@@ -170,32 +171,46 @@
   .btn,.chip.on,.who button.on,.dot.done{color:var(--bg)}
 
   /* modo oscuro */
-  @media (prefers-color-scheme: dark){
-    :root{--bg:#121212;--white:#1e1e20;--ink:#f3f3f3;--muted:#a3a3a8;--soft:#2b2b2e;--line:#303033}
-    body::before{opacity:.35}
-    .gate::before{opacity:.35}
-    .hello{color:#d8d8d8}
-    .who{background:rgba(255,255,255,.08)}
-    .who button{color:#bbb}
-    .who button.on{background:#f3f3f3;color:#111}
-    .hc .tl{background:rgba(255,255,255,.78)}
-    .hc .tl b{color:#111}
-    .dot{border-color:rgba(17,17,17,.4)}
-    .dot.done{background:#111;border-color:#111;color:#fff}
-    .add{border-color:#3a3a3d;color:#bbb}
-    .tag.na{color:var(--muted)}
-    .del{color:#a0124f}
-    nav.bottom{background:#262628;box-shadow:0 12px 30px -10px rgba(0,0,0,.8)}
-    .btn.ghost{background:var(--white);color:var(--ink)}
-    .card{box-shadow:none}
-    .hero p,.hero .lbl{color:#333}
-    .hc-ic{background:rgba(255,255,255,.7)}
-  }
+  html.dark{--bg:#121212;--white:#1e1e20;--ink:#f3f3f3;--muted:#a3a3a8;--soft:#2b2b2e;--line:#303033}
+  html.dark body::before{opacity:.35}
+  html.dark .gate::before{opacity:.35}
+  html.dark .hello{color:#d8d8d8}
+  html.dark .who{background:rgba(255,255,255,.08)}
+  html.dark .who button{color:#bbb}
+  html.dark .who button.on{background:#f3f3f3;color:#111}
+  html.dark .hc .tl{background:rgba(255,255,255,.78)}
+  html.dark .hc .tl b{color:#111}
+  html.dark .dot{border-color:rgba(17,17,17,.4)}
+  html.dark .dot.done{background:#111;border-color:#111;color:#fff}
+  html.dark .add{border-color:#3a3a3d;color:#bbb}
+  html.dark .tag.na{color:var(--muted)}
+  html.dark .del{color:#a0124f}
+  html.dark nav.bottom{background:#262628;box-shadow:0 12px 30px -10px rgba(0,0,0,.8)}
+  html.dark .btn.ghost{background:var(--white);color:var(--ink)}
+  html.dark .card{box-shadow:none}
+  html.dark .hero p,html.dark .hero .lbl{color:#333}
+  html.dark .hc-ic{background:rgba(255,255,255,.7)}
+
 
   .readonly input,.readonly #tipoSeg .chip,.readonly #plazoSeg .chip{pointer-events:none}
   .readonly .rw{display:none!important}
   .readonly #syncBox input{pointer-events:auto}
 </style>
+<script>
+(function(){
+  var t; try { t = localStorage.getItem('hipo-tema') || 'auto'; } catch (e) { t = 'auto'; }
+  var mq = window.matchMedia('(prefers-color-scheme: dark)');
+  function apply(){
+    var dark = t === 'oscuro' || (t === 'auto' && mq.matches);
+    document.documentElement.classList.toggle('dark', dark);
+    var m = document.getElementById('themeColor'); if (m) m.setAttribute('content', dark ? '#121212' : '#ffe0cf');
+  }
+  window.setTema = function(v){ t = v; try { localStorage.setItem('hipo-tema', v); } catch (e) {} apply(); };
+  window.getTema = function(){ return t; };
+  if (mq.addEventListener) mq.addEventListener('change', apply); else if (mq.addListener) mq.addListener(apply);
+  apply(); document.addEventListener('DOMContentLoaded', apply);
+})();
+</script>
 </head>
 <body>
 <div class="app" id="app">
@@ -240,6 +255,15 @@
         <div class="f"><label>Otras deudas al mes</label><div class="in"><input type="number" inputmode="decimal" data-k="deudas" placeholder="0"><span>€</span></div></div>
       </div>
       <p class="hint">Si compras con alguien, suma ingresos y ahorro de los dos.</p>
+    </div>
+    <div class="card">
+      <h3>Apariencia</h3>
+      <div class="chips" id="temaSeg">
+        <button class="chip" data-t="auto">Automático</button>
+        <button class="chip" data-t="claro">Claro</button>
+        <button class="chip" data-t="oscuro">Oscuro</button>
+      </div>
+      <p class="hint">Automático sigue el modo del iPhone o del Mac.</p>
     </div>
     <button class="linkbtn" id="changeMe">Cambiar quién soy en este aparato</button>
   </section>
@@ -759,7 +783,18 @@ async function pullAll(){
   if (!cfg.token || !ME) return false;
   try {
     const repo = await gh('');
-    if (!repo.ok) { status(errText(repo), true); return false; }
+    if (!repo.ok) {
+      if (repo.status === 404) {
+        const u = await fetch('https://api.github.com/user', { headers: { 'Authorization': 'Bearer ' + cfg.token } });
+        if (u.status === 401) { status('El token no es válido: revisa que lo hayas copiado entero.', true); return false; }
+        if (u.ok) {
+          const login = (await u.json()).login || '';
+          if (login && login.toLowerCase() !== cfg.owner.toLowerCase()) { status(`Ese token es de la cuenta «${login}». Pon ese usuario en «Usuario de GitHub».`, true); return false; }
+        }
+        status(`El token no tiene acceso a «${cfg.repo}». En GitHub, edita el token: Repository access → Only select repositories → marca ${cfg.repo}.`, true); return false;
+      }
+      status(errText(repo), true); return false;
+    }
     const a = await pullPerson(ME);
     const b = await pullPerson(OTHER(ME));
     applyState();
@@ -817,6 +852,11 @@ $('syConnect').onclick = async () => {
 };
 $('syOff').onclick = () => { cfg = {}; LS.del('hipo-sync'); LS.del('hipotecas-sync'); renderSync(); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !busy && cfg.token) pullAll(); });
+
+/* ================= apariencia ================= */
+function renderTema(){ document.querySelectorAll('#temaSeg .chip').forEach(b => b.classList.toggle('on', b.dataset.t === getTema())); }
+document.querySelectorAll('#temaSeg .chip').forEach(b => b.onclick = () => { setTema(b.dataset.t); renderTema(); });
+renderTema();
 
 /* ================= arranque ================= */
 if (ME) {
