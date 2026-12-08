@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Hipo">
+<meta name="theme-color" content="#ffe0cf" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+<title>Hipo · casas y hipotecas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f5f4f2; --white:#fff; --ink:#111111; --muted:#6a6a6a; --soft:#efeeec; --line:#e8e6e2;
+    --pink-soft:#ffbfe0; --butter:#ffe27a; --sky:#b3e1ff; --green-soft:#bff0a0; --lilac:#d8c6ff; --peach:#ffcca3;
+    --ok-bg:#c9f2b0; --warn-bg:#ffe59a; --bad-bg:#ffc4da; --pink:#ff4fa3;
+    --r:28px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg)}
+  body{font-family:"Plus Jakarta Sans",-apple-system,system-ui,sans-serif;color:var(--ink);font-size:16px;line-height:1.4;
+    -webkit-font-smoothing:antialiased;min-height:100vh;font-variant-numeric:tabular-nums}
+  body::before{content:"";position:absolute;top:0;left:0;right:0;height:420px;z-index:0;pointer-events:none;
+    background:radial-gradient(120% 90% at 0% 0%,#ffd6bd 0%,transparent 60%),radial-gradient(110% 90% at 100% 10%,#ffc9e4 0%,transparent 62%);
+    -webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+  .app{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 18px calc(env(safe-area-inset-bottom) + 120px)}
+  button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+  input{font:inherit;color:inherit}
+  .hide{display:none!important}
+
+  /* cabecera */
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .hello{font-size:15px;font-weight:600;color:#3a3a3a}
+  .av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px;background:var(--white);box-shadow:0 4px 14px rgba(0,0,0,.06);flex:none}
+  h1{font-size:36px;line-height:1.05;font-weight:800;letter-spacing:-.03em;margin:14px 0 18px}
+  .who{display:inline-flex;background:rgba(255,255,255,.7);border-radius:999px;padding:4px;gap:2px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .who button{border-radius:999px;padding:9px 18px;font-weight:700;font-size:15px;color:#555}
+  .who button.on{background:var(--ink);color:#fff}
+  .who small{font-weight:600;font-size:11px;opacity:.6;margin-left:5px}
+  .ro{display:none;align-items:center;gap:10px;background:var(--lilac);border-radius:18px;padding:12px 16px;margin-top:14px;font-weight:600;font-size:14.5px}
+  .ro.on{display:flex}
+
+  /* pila de casas */
+  .stack{margin-top:22px}
+  .hc{position:relative;border-radius:var(--r);padding:18px 18px 40px;margin-bottom:-24px;box-shadow:0 -6px 18px -12px rgba(0,0,0,.18)}
+  .hc:last-child{margin-bottom:0}
+  .hc.open{padding-bottom:22px;margin-bottom:-6px}
+  .hc-head{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+  .hc-ic{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.65);display:grid;place-items:center;flex:none}
+  .hc-t{flex:1;min-width:0}
+  .hc-t b{display:block;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hc-t span{font-size:14px;font-weight:500;color:rgba(17,17,17,.62)}
+  .dot{width:30px;height:30px;border-radius:50%;border:2px solid rgba(17,17,17,.35);flex:none;display:grid;place-items:center}
+  .dot.done{background:var(--ink);border-color:var(--ink);color:#fff}
+  .add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;border:2px dashed #cfccc6;border-radius:var(--r);padding:18px;font-weight:700;color:#555}
+
+  .body{margin-top:12px}
+  .body > .w:first-child{margin-top:0}
+  .name{width:100%;background:transparent;border:0;outline:0;font-size:17px;font-weight:700;padding:2px 0}
+  .noteIn{width:100%;background:transparent;border:0;outline:0;font-size:17px;font-weight:600;padding:2px 0}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .needrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-weight:600;color:var(--muted);font-size:14.5px}
+  .needrow b{color:var(--ink);font-size:20px;font-weight:800}
+  .noteIn::placeholder,.name::placeholder{color:var(--muted);opacity:.8}
+  .w{background:var(--white);border-radius:22px;padding:16px;margin-top:12px}
+  .w h4{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:10px}
+  .pricebox{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+  .pricebox label,.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted)}
+  .pin{display:flex;align-items:baseline;gap:4px;margin-top:2px}
+  .pin input{min-width:2ch;max-width:100%;border:0;outline:0;background:transparent;font-size:26px;font-weight:800;letter-spacing:-.02em}
+  .pin span{font-size:22px;font-weight:800}
+  .need{text-align:right}
+  .need b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .tl{background:rgba(255,255,255,.72);border-radius:18px;padding:12px 10px;text-align:center}
+  .tl span{display:block;font-size:12.5px;font-weight:600;color:var(--muted)}
+  .tl b{display:block;font-size:16px;font-weight:800;margin-top:2px;letter-spacing:-.01em}
+  .track{height:12px;border-radius:12px;background:var(--soft);margin:10px 0 10px;overflow:hidden}
+  .fill{height:100%;border-radius:12px;background:var(--ink)}
+  .status{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .status b{font-size:17px;font-weight:800}
+  .chipi{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:700}
+  .q{display:grid;grid-template-columns:72px 1fr auto;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+  .q:first-of-type{border-top:0;padding-top:4px}
+  .q .y{font-size:15px;font-weight:700}
+  .q .c b{font-size:19px;font-weight:800;letter-spacing:-.01em}
+  .q .c small{display:block;font-size:12.5px;font-weight:500;color:var(--muted)}
+  .tag{border-radius:999px;padding:6px 11px;font-size:13.5px;font-weight:800;white-space:nowrap}
+  .tag.ok{background:var(--ok-bg)} .tag.warn{background:var(--warn-bg)} .tag.bad{background:var(--bad-bg)} .tag.na{background:var(--soft);color:var(--muted);font-weight:700}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--muted)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  .foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+  .swatches{display:flex;gap:7px}
+  .swatches button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.9)}
+  .swatches button.on{outline:2px solid var(--ink);outline-offset:1px}
+  .del{font-size:14px;font-weight:700;color:#b3245f;padding:8px 4px}
+
+  /* secciones */
+  .view{display:none} .view.on{display:block}
+  .card{background:var(--white);border-radius:var(--r);padding:20px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.03)}
+  .card h3{font-size:17px;font-weight:800;margin-bottom:14px;letter-spacing:-.01em}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:400px){.fields{grid-template-columns:1fr}}
+  .f{background:var(--bg);border-radius:18px;padding:10px 14px}
+  .f label{display:block;font-size:13px;font-weight:600;color:var(--muted)}
+  .f .in{display:flex;align-items:baseline;gap:6px}
+  .f input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:19px;font-weight:800;padding:2px 0}
+  .f .in span{font-size:15px;font-weight:700;color:var(--muted)}
+  .f input.txt{font-size:16px;font-weight:600}
+  .hint{font-size:14px;color:var(--muted);margin-top:12px;line-height:1.5;font-weight:500}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:var(--bg);border-radius:999px;padding:10px 16px;font-weight:700;font-size:15px}
+  .chip.on{background:var(--ink);color:#fff}
+  .btn{display:flex;align-items:center;justify-content:center;width:100%;background:var(--ink);color:#fff;border-radius:999px;padding:16px;font-weight:700;font-size:16px}
+  .btn.ghost{background:var(--white);color:var(--ink)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+  .hero{border-radius:var(--r);padding:22px;margin-bottom:14px;background:linear-gradient(135deg,#ffe0c7,#ffc9e4 60%,#e5d5ff)}
+  .hero .lbl{color:#3a3a3a}
+  .hero .big{font-size:40px;font-weight:800;letter-spacing:-.03em;margin-top:6px}
+  .hero p{font-size:14px;font-weight:500;color:#3a3a3a;margin-top:6px}
+  .linkbtn{font-size:14.5px;font-weight:700;color:#555;padding:10px 0}
+  .syncline{font-size:13px;font-weight:600;color:var(--muted);text-align:center;margin-top:18px;min-height:18px}
+  .syncline.err{color:#b3245f}
+  .empty{background:var(--white);border-radius:var(--r);padding:34px 22px;text-align:center;margin-top:18px}
+  .empty b{display:block;font-size:20px;font-weight:800;margin-bottom:6px}
+  .empty p{color:var(--muted);font-weight:500}
+
+  /* comparar */
+  .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:370px){.cgrid{grid-template-columns:1fr}}
+  .cc{border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px}
+  .cc .n{font-size:18px;font-weight:800;line-height:1.15;word-break:break-word}
+  .cc .p{font-size:14px;font-weight:600;color:rgba(17,17,17,.62)}
+  .cc .k{background:rgba(255,255,255,.7);border-radius:14px;padding:8px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:13px;font-weight:600}
+  .cc .k b{font-size:15px;font-weight:800}
+  .bars{display:flex;align-items:flex-end;gap:10px;height:170px;margin-top:6px}
+  .bars .b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;min-width:0}
+  .bars .col{width:100%;border-radius:16px;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;font-size:12.5px;font-weight:800;min-height:34px}
+  .bars small{font-size:12px;font-weight:700;color:var(--muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* menú inferior */
+  nav.bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:20;width:calc(100% - 28px);max-width:440px;
+    background:var(--ink);border-radius:999px;padding:7px;display:flex;justify-content:space-between;box-shadow:0 12px 30px -10px rgba(0,0,0,.45)}
+  nav.bottom button{display:flex;align-items:center;justify-content:center;gap:7px;height:50px;min-width:50px;border-radius:999px;color:rgba(255,255,255,.7);padding:0 14px;font-weight:700;font-size:14.5px}
+  nav.bottom svg{width:23px;height:23px;flex:none}
+  nav.bottom span{display:none}
+  nav.bottom button.on{background:#fff;color:#111;padding:0 18px}
+  nav.bottom button.on span{display:inline}
+
+  /* quién eres */
+  .gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:30px 22px;overflow:hidden}
+  .gate::before{content:"";position:absolute;inset:0 0 50% 0;background:radial-gradient(120% 90% at 0% 0%,#ffd6bd,transparent 60%),radial-gradient(110% 90% at 100% 10%,#ffc9e4,transparent 62%)}
+  .gate .inner{position:relative;max-width:420px;margin:0 auto;width:100%}
+  .gate h1{font-size:44px;margin:0 0 8px}
+  .gate .sub{font-size:16px;font-weight:500;color:#3a3a3a;margin-bottom:26px}
+  .pick{display:flex;align-items:center;gap:16px;width:100%;border-radius:var(--r);padding:20px;margin-bottom:12px;text-align:left}
+  .pick .av{width:58px;height:58px;font-size:24px}
+  .pick b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em}
+  .pick small{font-size:14px;font-weight:600;color:rgba(17,17,17,.6)}
+  .pick .arr{margin-left:auto;width:42px;height:42px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;flex:none}
+  .gate .note{font-size:13.5px;color:var(--muted);text-align:center;margin-top:10px;font-weight:500}
+
+  /* colores fijos sobre fondos pastel */
+  .hc,.cc,.hero,.ro,.pick,.tag,.bars .col,#avatar{color:#111}
+  .hc .w{color:var(--ink)}
+  .hc .tl span,.cc .p{color:rgba(17,17,17,.62)}
+  .btn,.chip.on,.who button.on,.dot.done{color:var(--bg)}
+
+  /* modo oscuro */
+  @media (prefers-color-scheme: dark){
+    :root{--bg:#121212;--white:#1e1e20;--ink:#f3f3f3;--muted:#a3a3a8;--soft:#2b2b2e;--line:#303033}
+    body::before{opacity:.35}
+    .gate::before{opacity:.35}
+    .hello{color:#d8d8d8}
+    .who{background:rgba(255,255,255,.08)}
+    .who button{color:#bbb}
+    .who button.on{background:#f3f3f3;color:#111}
+    .hc .tl{background:rgba(255,255,255,.78)}
+    .hc .tl b{color:#111}
+    .dot{border-color:rgba(17,17,17,.4)}
+    .dot.done{background:#111;border-color:#111;color:#fff}
+    .add{border-color:#3a3a3d;color:#bbb}
+    .tag.na{color:var(--muted)}
+    .del{color:#a0124f}
+    nav.bottom{background:#262628;box-shadow:0 12px 30px -10px rgba(0,0,0,.8)}
+    .btn.ghost{background:var(--white);color:var(--ink)}
+    .card{box-shadow:none}
+    .hero p,.hero .lbl{color:#333}
+    .hc-ic{background:rgba(255,255,255,.7)}
+  }
+
+  .readonly input,.readonly #tipoSeg .chip,.readonly #plazoSeg .chip{pointer-events:none}
+  .readonly .rw{display:none!important}
+  .readonly #syncBox input{pointer-events:auto}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <div class="top">
+      <div class="hello" id="hello">Hola</div>
+      <div class="av" id="avatar">Á</div>
+    </div>
+    <h1 id="title">Tus casas</h1>
+    <div class="who" id="who"></div>
+    <div class="ro" id="roBanner">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      <span id="roText"></span>
+    </div>
+  </header>
+
+  <section class="view on" id="v-casas">
+    <div class="stack" id="stack"></div>
+  </section>
+
+  <section class="view" id="v-comp">
+    <div class="card" id="compChartCard">
+      <h3>Cuota al mes</h3>
+      <div class="chips" id="compPlazos"></div>
+      <div class="bars" id="compBars"></div>
+    </div>
+    <div class="cgrid" id="compGrid"></div>
+  </section>
+
+  <section class="view" id="v-yo">
+    <div class="hero">
+      <div class="lbl">Con tu ahorro llegas hasta</div>
+      <div class="big" id="maxPrecio">—</div>
+      <p id="maxHint"></p>
+    </div>
+    <div class="card">
+      <h3>Tu situación</h3>
+      <div class="fields">
+        <div class="f"><label>Ahorro disponible</label><div class="in"><input type="number" inputmode="decimal" data-k="ahorro" placeholder="0"><span>€</span></div></div>
+        <div class="f"><label>Ahorras al mes</label><div class="in"><input type="number" inputmode="decimal" data-k="ahorroMes" placeholder="0"><span>€</span></div></div>
+        <div class="f"><label>Ingresos netos al mes</label><div class="in"><input type="number" inputmode="decimal" data-k="ingresos" placeholder="0"><span>€</span></div></div>
+        <div class="f"><label>Otras deudas al mes</label><div class="in"><input type="number" inputmode="decimal" data-k="deudas" placeholder="0"><span>€</span></div></div>
+      </div>
+      <p class="hint">Si compras con alguien, suma ingresos y ahorro de los dos.</p>
+    </div>
+    <button class="linkbtn" id="changeMe">Cambiar quién soy en este aparato</button>
+  </section>
+
+  <section class="view" id="v-hipo">
+    <div class="card">
+      <h3>Financiación</h3>
+      <div class="fields">
+        <div class="f"><label>% que financia el banco</label><div class="in"><input type="number" inputmode="decimal" data-k="financiacion"><span>%</span></div></div>
+      </div>
+      <p class="hint">Lo habitual en vivienda habitual es el 80 %. La entrada y los gastos salen de tu ahorro.</p>
+    </div>
+    <div class="card">
+      <h3>Tipo de interés</h3>
+      <div class="chips" id="tipoSeg">
+        <button class="chip" data-tipo="fijo">Fijo</button>
+        <button class="chip" data-tipo="variable">Variable</button>
+        <button class="chip" data-tipo="mixto">Mixto</button>
+      </div>
+      <div class="fields" style="margin-top:14px">
+        <div class="f" data-show="fijo mixto"><label>TIN fijo</label><div class="in"><input type="number" step="0.01" inputmode="decimal" data-k="tinFijo"><span>%</span></div></div>
+        <div class="f" data-show="mixto"><label>Años a tipo fijo</label><div class="in"><input type="number" inputmode="numeric" data-k="anosFijos"><span>años</span></div></div>
+        <div class="f" data-show="variable mixto"><label>Euríbor 12 meses</label><div class="in"><input type="number" step="0.001" inputmode="decimal" data-k="euribor"><span>%</span></div></div>
+        <div class="f" data-show="variable mixto"><label>Diferencial</label><div class="in"><input type="number" step="0.01" inputmode="decimal" data-k="diferencial"><span>%</span></div></div>
+      </div>
+      <p class="hint" data-show="variable mixto">El tramo variable se calcula con el Euríbor que pongas aquí. En la realidad cambia en cada revisión.</p>
+    </div>
+    <div class="card">
+      <h3>Plazos a comparar</h3>
+      <div class="chips" id="plazoSeg"></div>
+    </div>
+    <div class="card">
+      <h3>Gastos de compra · segunda mano</h3>
+      <div class="fields">
+        <div class="f"><label>ITP</label><div class="in"><input type="number" step="0.1" inputmode="decimal" data-k="itp"><span>%</span></div></div>
+        <div class="f"><label>Notaría</label><div class="in"><input type="number" inputmode="decimal" data-k="notaria"><span>€</span></div></div>
+        <div class="f"><label>Registro</label><div class="in"><input type="number" inputmode="decimal" data-k="registro"><span>€</span></div></div>
+        <div class="f"><label>Gestoría</label><div class="in"><input type="number" inputmode="decimal" data-k="gestoria"><span>€</span></div></div>
+        <div class="f"><label>Tasación</label><div class="in"><input type="number" inputmode="decimal" data-k="tasacion"><span>€</span></div></div>
+        <div class="f"><label>Otros (mudanza, reforma…)</label><div class="in"><input type="number" inputmode="decimal" data-k="otros" placeholder="0"><span>€</span></div></div>
+      </div>
+      <p class="hint">El ITP depende de la comunidad (en Madrid, 6 %). Notaría, registro, gestoría y tasación son estimaciones: pon lo que te presupuesten.</p>
+    </div>
+    <div class="card" id="syncBox">
+      <h3>Sincronizar</h3>
+      <div class="fields">
+        <div class="f"><label>Usuario de GitHub</label><div class="in"><input class="txt" id="syOwner" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="alvaroseijomayoral"></div></div>
+        <div class="f"><label>Repo privado de datos</label><div class="in"><input class="txt" id="syRepo" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="hipotecas-datos"></div></div>
+      </div>
+      <div class="f" style="margin-top:10px"><label>Token</label><div class="in"><input class="txt" id="syToken" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…"></div></div>
+      <div style="margin-top:14px"><button class="btn" id="syConnect">Conectar</button><button class="btn ghost hide" id="syOff" style="background:var(--bg)">Desconectar</button></div>
+      <p class="hint" id="syMsg"></p>
+    </div>
+    <div class="row2">
+      <button class="btn ghost" id="exportBtn">Exportar</button>
+      <button class="btn ghost rw" id="importBtn">Importar</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json" class="hide">
+    <p class="hint" style="text-align:center">Cálculos orientativos: no sustituyen la oferta vinculante del banco.</p>
+  </section>
+
+  <p class="syncline" id="syncLine"></p>
+</div>
+
+<nav class="bottom">
+  <button data-v="casas" class="on" aria-label="Casas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg><span>Casas</span></button>
+  <button data-v="comp" aria-label="Comparar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 20V10M12 20V4M18 20v-7"/></svg><span>Comparar</span></button>
+  <button data-v="yo" aria-label="Yo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Yo</span></button>
+  <button data-v="hipo" aria-label="Hipoteca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 14h6M9 17h6M12 11v.01"/></svg><span>Hipoteca</span></button>
+</nav>
+
+<div class="gate hide" id="gate">
+  <div class="inner">
+    <h1>¿Quién eres?</h1>
+    <p class="sub">Cada uno tiene su zona con sus casas y sus números.</p>
+    <button class="pick" data-p="alvaro" style="background:var(--pink-soft)"><span class="av">Á</span><span><b>Álvaro</b><small>Entrar en mi zona</small></span><span class="arr">→</span></button>
+    <button class="pick" data-p="nacho" style="background:var(--green-soft)"><span class="av">N</span><span><b>Nacho</b><small>Entrar en mi zona</small></span><span class="arr">→</span></button>
+    <p class="note">Solo te lo pregunto la primera vez en este navegador.</p>
+  </div>
+</div>
+
+<script>
+/* ================= estado ================= */
+const PEOPLE = { alvaro: 'Álvaro', nacho: 'Nacho' };
+const OTHER = p => p === 'alvaro' ? 'nacho' : 'alvaro';
+const COLORS = ['var(--pink-soft)', 'var(--butter)', 'var(--sky)', 'var(--green-soft)', 'var(--lilac)', 'var(--peach)'];
+const DEFAULTS = {
+  ahorro: 0, ahorroMes: 0, ingresos: 0, deudas: 0,
+  financiacion: 80,
+  tipo: 'fijo', tinFijo: 2.5, anosFijos: 10, euribor: 3.359, diferencial: 0.6,
+  plazos: [20, 25, 30], compPlazo: 30,
+  itp: 6, notaria: 900, registro: 600, gestoria: 350, tasacion: 400, otros: 0,
+  casas: [], updatedAt: 0
+};
+const PLAZOS = [10, 15, 20, 25, 30, 35, 40];
+const LS = {
+  get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k){ try { localStorage.removeItem(k); } catch (e) {} }
+};
+const key = p => 'hipo-v2-' + p;
+
+function normalize(d){
+  const s = Object.assign({}, DEFAULTS, d || {});
+  s.casas = (s.casas || []).map((c, i) => Object.assign({ color: i % COLORS.length }, c));
+  if (!Array.isArray(s.plazos) || !s.plazos.length) s.plazos = [20, 25, 30];
+  return s;
+}
+function loadPerson(p){
+  let raw = LS.get(key(p));
+  if (!raw && p === 'alvaro') raw = LS.get('hipotecas-v1'); // datos de la versión anterior
+  if (!raw) return null;
+  try { return normalize(JSON.parse(raw)); } catch (e) { return null; }
+}
+function freshPerson(){
+  const s = normalize({});
+  s.casas = [{ id: uid(), nombre: 'Casa 1', precio: 250000, nota: '', color: 0 }];
+  return s;
+}
+
+let ME = LS.get('hipo-yo');
+if (!PEOPLE[ME]) ME = null;
+let VIEW = ME || 'alvaro';
+const DATA = { alvaro: loadPerson('alvaro'), nacho: loadPerson('nacho') };
+let S = DATA[VIEW];
+const active = { alvaro: undefined, nacho: undefined };
+const RO = () => VIEW !== ME;
+
+function uid(){ return Math.random().toString(36).slice(2, 9); }
+function saveLocal(p){ if (DATA[p]) LS.set(key(p), JSON.stringify(DATA[p])); }
+function save(){
+  if (RO()) return;
+  DATA[ME].updatedAt = Date.now();
+  saveLocal(ME);
+  schedulePush();
+}
+const n = v => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
+const eur = v => isFinite(v) ? (v < 0 ? '-' : '') + String(Math.round(Math.abs(v))).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €' : '—';
+const pct = v => isFinite(v) ? v.toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' %' : '—';
+const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const $ = id => document.getElementById(id);
+
+/* ================= cálculos ================= */
+function cuota(P, tin, meses){
+  if (P <= 0 || meses <= 0) return 0;
+  const i = tin / 100 / 12;
+  return i === 0 ? P / meses : P * i / (1 - Math.pow(1 + i, -meses));
+}
+function saldoTras(P, tin, c, m){
+  const i = tin / 100 / 12;
+  if (i === 0) return P - c * m;
+  const f = Math.pow(1 + i, m);
+  return P * f - c * (f - 1) / i;
+}
+function simular(P, anos){
+  const N = anos * 12, varTin = n(S.euribor) + n(S.diferencial);
+  if (S.tipo === 'fijo' || S.tipo === 'variable') {
+    const c = cuota(P, S.tipo === 'fijo' ? n(S.tinFijo) : varTin, N);
+    return { c1: c, c2: null, intereses: c * N - P };
+  }
+  const mf = Math.min(Math.max(0, n(S.anosFijos)) * 12, N);
+  const c1 = cuota(P, n(S.tinFijo), N);
+  if (mf >= N) return { c1, c2: null, intereses: c1 * N - P };
+  const c2 = cuota(saldoTras(P, n(S.tinFijo), c1, mf), varTin, N - mf);
+  return { c1, c2, intereses: c1 * mf + c2 * (N - mf) - P };
+}
+const gastosFijos = () => n(S.notaria) + n(S.registro) + n(S.gestoria) + n(S.tasacion) + n(S.otros);
+function calcCasa(precio){
+  const hipoteca = precio * n(S.financiacion) / 100, entrada = precio - hipoteca;
+  const itp = precio * n(S.itp) / 100, gastos = itp + gastosFijos(), necesario = entrada + gastos;
+  return { hipoteca, entrada, itp, gastos, necesario, diff: n(S.ahorro) - necesario };
+}
+function nivel(p){ return p <= 30 ? ['ok', 'Cómodo'] : p <= 35 ? ['warn', 'Justo'] : ['bad', 'Alto']; }
+function endeud(cuotaMes){
+  if (n(S.ingresos) <= 0) return null;
+  return (cuotaMes + n(S.deudas)) / n(S.ingresos) * 100;
+}
+function llegada(diff){
+  if (diff >= 0) return { ya: true };
+  const am = n(S.ahorroMes);
+  if (am <= 0) return { ya: false, meses: null };
+  const meses = Math.ceil(-diff / am);
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + meses);
+  const fecha = d.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' }).replace('.', '');
+  const a = Math.floor(meses / 12), m = meses % 12;
+  const dur = [a ? a + (a === 1 ? ' año' : ' años') : '', m ? m + (m === 1 ? ' mes' : ' meses') : ''].filter(Boolean).join(' y ');
+  return { ya: false, meses, fecha, dur };
+}
+
+/* ================= vista: casas ================= */
+const ICON_HOUSE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>';
+const CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>';
+const fmtNum = v => v ? String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+
+function noData(){
+  return `<div class="empty"><b>${PEOPLE[VIEW]} aún no tiene datos</b><p>Aparecerán aquí cuando ${PEOPLE[VIEW]} abra la app en su aparato y la conecte al mismo repo.</p></div>`;
+}
+function subLine(c){
+  const precio = n(c.precio);
+  if (!precio) return 'Sin precio';
+  const r = calcCasa(precio);
+  return eur(precio) + ' · ' + (r.diff >= 0 ? 'te llega' : 'faltan ' + eur(-r.diff));
+}
+function renderCasas(){
+  const stack = $('stack');
+  if (!S) { stack.innerHTML = noData(); return; }
+  if (active[VIEW] !== null && !S.casas.find(c => c.id === active[VIEW])) active[VIEW] = undefined;
+  if (active[VIEW] === undefined) active[VIEW] = S.casas[0] ? S.casas[0].id : null;
+
+  stack.innerHTML = S.casas.map(c => {
+    const open = c.id === active[VIEW];
+    const done = n(c.precio) > 0 && calcCasa(n(c.precio)).diff >= 0;
+    return `<div class="hc ${open ? 'open' : ''}" data-id="${c.id}" style="background:${COLORS[c.color % COLORS.length]}">
+      <button class="hc-head">
+        <span class="hc-ic">${ICON_HOUSE}</span>
+        <span class="hc-t"><b>${esc(c.nombre || 'Sin nombre')}</b><span class="hc-sub">${subLine(c)}</span></span>
+        <span class="dot ${done ? 'done' : ''}">${done ? CHECK : ''}</span>
+      </button>
+      ${open ? '<div class="body"></div>' : ''}
+    </div>`;
+  }).join('') + (S.casas.length ? '' : `<div class="empty"><b>Sin casas</b><p>${RO() ? 'Todavía no ha añadido ninguna.' : 'Añade la primera.'}</p></div>`)
+    + (RO() ? '' : `<button class="add" id="addHouse">＋ Añadir casa</button>`);
+
+  stack.querySelectorAll('.hc-head').forEach(h => h.onclick = () => {
+    const id = h.parentElement.dataset.id;
+    active[VIEW] = active[VIEW] === id ? null : id;
+    renderCasas();
+  });
+  const add = $('addHouse');
+  if (add) add.onclick = () => {
+    const c = { id: uid(), nombre: 'Casa ' + (S.casas.length + 1), precio: 0, nota: '', color: S.casas.length % COLORS.length };
+    S.casas.push(c); active[VIEW] = c.id; save(); renderCasas(); renderComp();
+    const pi = stack.querySelector('.pin input'); if (pi) { pi.focus(); pi.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  };
+  const openEl = stack.querySelector('.hc.open');
+  if (openEl) renderBody(openEl, S.casas.find(x => x.id === active[VIEW]));
+}
+
+function renderBody(card, c){
+  const body = card.querySelector('.body');
+  const dis = RO() ? 'disabled' : '';
+  body.innerHTML = `
+    <div class="w">
+      <label class="lbl">Precio</label>
+      <div class="pin"><input type="text" inputmode="numeric" value="${fmtNum(n(c.precio))}" placeholder="0" ${dis}><span>€</span></div>
+      <div class="needrow"><span>Necesitas ahorrado</span><b class="needV">—</b></div>
+    </div>
+    <div class="w two">
+      <div><label class="lbl">Nombre</label><input class="name" value="${esc(c.nombre)}" placeholder="Nombre de la casa" ${dis}></div>
+      <div><label class="lbl">Nota</label><input class="noteIn" value="${esc(c.nota || '')}" placeholder="Barrio, m², enlace…" ${dis}></div>
+    </div>
+    <div class="calc"></div>
+    <div class="foot rw">
+      <div class="swatches">${COLORS.map((col, i) => `<button data-i="${i}" class="${i === c.color % COLORS.length ? 'on' : ''}" style="background:${col}" aria-label="Color"></button>`).join('')}</div>
+      <button class="del">Eliminar</button>
+    </div>`;
+  const [nm, nt, pr] = [body.querySelector('.name'), body.querySelector('.noteIn'), body.querySelector('.pin input')];
+  const head = card.querySelector('.hc-t');
+  nm.oninput = () => { c.nombre = nm.value; save(); head.querySelector('b').textContent = c.nombre || 'Sin nombre'; renderComp(); };
+  nt.oninput = () => { c.nota = nt.value; save(); };
+  pr.oninput = () => {
+    const digits = pr.value.replace(/\D/g, '');
+    c.precio = digits ? +digits : 0; pr.value = fmtNum(c.precio); fitPin(pr);
+    save(); renderCalc(card, c); renderComp();
+  };
+  body.querySelectorAll('.swatches button').forEach(b => b.onclick = () => { c.color = +b.dataset.i; save(); renderCasas(); renderComp(); });
+  body.querySelector('.del').onclick = () => {
+    if (!confirm('¿Eliminar «' + (c.nombre || 'esta casa') + '»?')) return;
+    S.casas = S.casas.filter(x => x.id !== c.id); active[VIEW] = undefined; save(); renderCasas(); renderComp();
+  };
+  fitPin(pr);
+  renderCalc(card, c);
+}
+function fitPin(el){ el.style.width = Math.max(2, (el.value || el.placeholder).length * 0.56 + 0.15) + 'em'; }
+
+function renderCalc(card, c){
+  const box = card.querySelector('.calc'), needV = card.querySelector('.needV');
+  const done = card.querySelector('.dot'), sub = card.querySelector('.hc-sub');
+  if (sub) sub.textContent = subLine(c);
+  const precio = n(c.precio);
+  if (!precio) { needV.textContent = '—'; box.innerHTML = `<div class="w"><p class="hint" style="margin:0">Pon el precio para ver los números.</p></div>`; return; }
+  const r = calcCasa(precio);
+  if (done) { const ok = r.diff >= 0; done.classList.toggle('done', ok); done.innerHTML = ok ? CHECK : ''; }
+  needV.textContent = eur(r.necesario);
+  const ahorro = n(S.ahorro);
+  const prog = r.necesario > 0 ? Math.min(1, ahorro / r.necesario) : 1;
+  const l = llegada(r.diff);
+  const cuando = l.ya ? `<span class="chipi" style="background:var(--ok-bg)">Ya te llega</span>`
+    : l.meses ? `<span class="chipi">Llegas en ${l.dur} · ${l.fecha}</span>`
+    : `<span class="chipi" style="color:var(--muted)">Pon tu ahorro mensual en «Yo»</span>`;
+
+  const plazos = [...S.plazos].sort((a, b) => a - b);
+  const rows = plazos.map(a => {
+    const s = simular(r.hipoteca, a);
+    const e = endeud(Math.max(s.c1, s.c2 || 0));
+    const tag = e === null ? `<span class="tag na">Sin sueldo</span>` : `<span class="tag ${nivel(e)[0]}">${pct(e)}</span>`;
+    const sub = (s.c2 !== null ? `luego ${eur(s.c2)} · ` : '') + `intereses ${eur(s.intereses)}`;
+    return `<div class="q"><span class="y">${a} años</span><span class="c"><b>${eur(s.c1)}</b><small>${sub}</small></span>${tag}</div>`;
+  }).join('');
+
+  box.innerHTML = `
+    <div class="tiles">
+      <div class="tl"><span>Entrada</span><b>${eur(r.entrada)}</b></div>
+      <div class="tl"><span>Gastos e ITP</span><b>${eur(r.gastos)}</b></div>
+      <div class="tl"><span>Hipoteca</span><b>${eur(r.hipoteca)}</b></div>
+    </div>
+    <div class="w">
+      <h4>Tu ahorro · ${eur(ahorro)} de ${eur(r.necesario)}</h4>
+      <div class="track"><div class="fill" style="width:${prog * 100}%"></div></div>
+      <div class="status"><b>${r.diff >= 0 ? 'Te sobran ' + eur(r.diff) : 'Te faltan ' + eur(-r.diff)}</b>${cuando}</div>
+    </div>
+    <div class="w">
+      <h4>Cuota al mes y endeudamiento</h4>
+      ${rows}
+      ${S.tipo === 'mixto' && n(S.anosFijos) > 0 ? `<p class="hint">Mixto: ${n(S.anosFijos)} años al ${pct(n(S.tinFijo))} y después al ${pct(n(S.euribor) + n(S.diferencial))}.</p>` : ''}
+      <div class="legend"><span><i style="background:var(--ok-bg)"></i>Hasta 30 %</span><span><i style="background:var(--warn-bg)"></i>30–35 %</span><span><i style="background:var(--bad-bg)"></i>Más de 35 %</span></div>
+    </div>`;
+}
+
+/* ================= vista: comparar ================= */
+function renderComp(){
+  const grid = $('compGrid'), seg = $('compPlazos'), bars = $('compBars'), chart = $('compChartCard');
+  if (!S) { chart.classList.add('hide'); grid.style.display = 'block'; grid.innerHTML = noData(); return; }
+  const plazos = [...S.plazos].sort((a, b) => a - b);
+  if (!plazos.includes(S.compPlazo)) S.compPlazo = plazos[plazos.length - 1];
+  seg.innerHTML = plazos.map(a => `<button class="chip ${a === S.compPlazo ? 'on' : ''}" data-a="${a}">${a} años</button>`).join('');
+  seg.querySelectorAll('.chip').forEach(b => b.onclick = () => { S.compPlazo = +b.dataset.a; if (!RO()) saveLocal(ME); renderComp(); });
+  const casas = S.casas.filter(c => n(c.precio) > 0);
+  if (!casas.length) {
+    chart.classList.add('hide'); grid.style.display = 'block';
+    grid.innerHTML = `<div class="empty"><b>Nada que comparar</b><p>Añade casas con precio.</p></div>`; return;
+  }
+  chart.classList.remove('hide'); grid.style.display = '';
+  const data = casas.map(c => { const r = calcCasa(n(c.precio)); return { c, r, s: simular(r.hipoteca, S.compPlazo) }; });
+  const max = Math.max(...data.map(d => d.s.c1)) || 1;
+  bars.innerHTML = data.map(d => `<div class="b"><div class="col" style="height:${Math.max(20, d.s.c1 / max * 100)}%;background:${COLORS[d.c.color % COLORS.length]}">${fmtNum(d.s.c1)}</div><small>${esc(d.c.nombre || 'Sin nombre')}</small></div>`).join('');
+  grid.innerHTML = data.map(({ c, r, s }) => {
+    const e = endeud(Math.max(s.c1, s.c2 || 0)), l = llegada(r.diff);
+    return `<div class="cc" style="background:${COLORS[c.color % COLORS.length]}">
+      <div><div class="n">${esc(c.nombre || 'Sin nombre')}</div><div class="p">${eur(n(c.precio))}</div></div>
+      <div class="k"><span>Cuota</span><b>${eur(s.c1)}</b></div>
+      <div class="k"><span>${r.diff >= 0 ? 'Sobra' : 'Falta'}</span><b>${eur(Math.abs(r.diff))}</b></div>
+      <div class="k"><span>Endeud.</span><b>${e === null ? '—' : pct(e)}</b></div>
+      <div class="k"><span>Llegas</span><b>${l.ya ? 'Ya' : (l.meses ? l.fecha : '—')}</b></div>
+    </div>`;
+  }).join('');
+}
+
+/* ================= vista: yo / hipoteca ================= */
+function fillInputs(){
+  document.querySelectorAll('input[data-k]').forEach(inp => {
+    const k = inp.dataset.k;
+    if (!S) { inp.value = ''; return; }
+    inp.value = S[k] || S[k] === 0 ? S[k] : '';
+    if (inp.value === '0' && ['ahorro', 'ahorroMes', 'ingresos', 'deudas', 'otros'].includes(k)) inp.value = '';
+    inp.disabled = RO();
+  });
+}
+document.querySelectorAll('input[data-k]').forEach(inp => inp.addEventListener('input', () => {
+  if (RO() || !S) return;
+  S[inp.dataset.k] = n(inp.value); save(); refreshCalcs();
+}));
+function renderTipo(){
+  const t = S ? S.tipo : 'fijo';
+  document.querySelectorAll('#tipoSeg .chip').forEach(b => b.classList.toggle('on', b.dataset.tipo === t));
+  document.querySelectorAll('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(t)));
+}
+document.querySelectorAll('#tipoSeg .chip').forEach(b => b.onclick = () => {
+  if (RO() || !S) return; S.tipo = b.dataset.tipo; save(); renderTipo(); refreshCalcs();
+});
+function renderPlazos(){
+  const seg = $('plazoSeg');
+  const sel = S ? S.plazos : [];
+  seg.innerHTML = PLAZOS.map(a => `<button class="chip ${sel.includes(a) ? 'on' : ''}" data-a="${a}">${a} años</button>`).join('');
+  seg.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    if (RO() || !S) return;
+    const a = +b.dataset.a;
+    if (S.plazos.includes(a)) { if (S.plazos.length > 1) S.plazos = S.plazos.filter(x => x !== a); }
+    else S.plazos.push(a);
+    save(); renderPlazos(); refreshCalcs();
+  });
+}
+function renderMax(){
+  if (!S) { $('maxPrecio').textContent = '—'; $('maxHint').textContent = ''; return; }
+  const k = (1 - n(S.financiacion) / 100) + n(S.itp) / 100;
+  const max = k > 0 ? (n(S.ahorro) - gastosFijos()) / k : NaN;
+  $('maxPrecio').textContent = n(S.ahorro) > 0 && max > 0 ? eur(max) : '—';
+  $('maxHint').textContent = n(S.ahorro) > 0
+    ? `Precio máximo de casa que cubres con tu ahorro: entrada del ${pct(100 - n(S.financiacion))} más gastos.`
+    : 'Pon tu ahorro para ver hasta qué precio llegas.';
+}
+function refreshCalcs(){ renderCasas(); renderComp(); renderMax(); }
+
+/* ================= persona ================= */
+let CUR_VIEW = 'casas';
+function renderTitle(){
+  const mine = !RO(), who = PEOPLE[VIEW];
+  const t = {
+    casas: mine ? 'Tus casas' : 'Casas de ' + who,
+    comp: mine ? 'Compara tus casas' : 'Casas de ' + who,
+    yo: mine ? 'Tus números' : 'Números de ' + who,
+    hipo: mine ? 'Tu hipoteca' : 'Hipoteca de ' + who
+  };
+  $('title').textContent = t[CUR_VIEW];
+}
+function renderWho(){
+  $('hello').textContent = ME ? 'Hola, ' + PEOPLE[ME] : 'Hola';
+  $('avatar').textContent = ME ? PEOPLE[ME][0] : '·';
+  $('avatar').style.background = ME === 'nacho' ? 'var(--green-soft)' : 'var(--pink-soft)';
+  $('who').innerHTML = Object.keys(PEOPLE).map(p =>
+    `<button data-p="${p}" class="${p === VIEW ? 'on' : ''}">${PEOPLE[p]}${p === ME ? '<small>tú</small>' : ''}</button>`).join('');
+  $('who').querySelectorAll('button').forEach(b => b.onclick = () => { VIEW = b.dataset.p; applyState(); });
+  $('roBanner').classList.toggle('on', RO());
+  $('roText').textContent = `Estás viendo lo de ${PEOPLE[VIEW]} · solo lectura`;
+  document.body.classList.toggle('readonly', RO());
+  renderTitle();
+}
+function applyState(){
+  S = DATA[VIEW];
+  renderWho(); fillInputs(); renderTipo(); renderPlazos(); renderCasas(); renderComp(); renderMax();
+}
+function choose(p){
+  ME = p; VIEW = p; LS.set('hipo-yo', p);
+  if (!DATA[p]) { DATA[p] = freshPerson(); DATA[p].updatedAt = 0; saveLocal(p); }
+  $('gate').classList.add('hide');
+  applyState(); renderSync();
+  if (cfg.token) pullAll();
+}
+document.querySelectorAll('.pick').forEach(b => b.onclick = () => choose(b.dataset.p));
+$('changeMe').onclick = () => $('gate').classList.remove('hide');
+
+/* ================= navegación ================= */
+document.querySelectorAll('nav.bottom button').forEach(b => b.onclick = () => {
+  CUR_VIEW = b.dataset.v;
+  document.querySelectorAll('nav.bottom button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v));
+  renderTitle();
+  window.scrollTo({ top: 0 });
+});
+
+/* ================= exportar / importar ================= */
+$('exportBtn').onclick = () => {
+  if (!S) return;
+  const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'hipo-' + VIEW + '.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('importBtn').onclick = () => { if (!RO()) $('importFile').click(); };
+$('importFile').onchange = () => {
+  const f = $('importFile').files[0]; if (!f) return;
+  f.text().then(t => {
+    try { DATA[ME] = normalize(JSON.parse(t)); S = DATA[ME]; save(); applyState(); } catch (e) {}
+    $('importFile').value = '';
+  });
+};
+
+/* ================= sincronización (repo privado de GitHub) ================= */
+let cfg = {};
+try { cfg = JSON.parse(LS.get('hipo-sync') || LS.get('hipotecas-sync') || '{}'); } catch (e) {}
+const sha = { alvaro: null, nacho: null };
+let pushTimer = null, busy = false;
+const fileOf = p => `datos-${p}.json`;
+
+function b64enc(str){ const b = new TextEncoder().encode(str); let s = ''; b.forEach(x => s += String.fromCharCode(x)); return btoa(s); }
+function b64dec(b64){ const s = atob(b64.replace(/\n/g, '')); return new TextDecoder().decode(Uint8Array.from(s, c => c.charCodeAt(0))); }
+const base = () => `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
+function gh(path, method, body){
+  return fetch(base() + path, {
+    method: method || 'GET', cache: 'no-store',
+    headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+}
+function status(t, err){ $('syncLine').textContent = t; $('syncLine').classList.toggle('err', !!err); }
+function okStatus(){ status('Sincronizado · ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })); }
+function errText(r){
+  if (r.status === 401) return 'El token no es válido o ha caducado.';
+  if (r.status === 403) return 'El token no tiene permiso para escribir en ese repo.';
+  if (r.status === 404) return 'No encuentro el repo. Revisa usuario, nombre y que el token tenga acceso.';
+  return 'Error de GitHub (' + r.status + ').';
+}
+const OFFLINE = 'Sin conexión. Se sincroniza cuando vuelvas a tener internet.';
+
+async function getFile(name){
+  const r = await gh('/contents/' + name);
+  if (r.status === 404) return { missing: true };
+  if (!r.ok) return { error: r };
+  const j = await r.json();
+  return { sha: j.sha, data: JSON.parse(b64dec(j.content)) };
+}
+
+async function pullPerson(p){
+  let f = await getFile(fileOf(p));
+  if (f.error) { status(errText(f.error), true); return false; }
+  if (f.missing && p === 'alvaro') { // datos de la versión anterior de la app
+    const old = await getFile('datos.json');
+    if (old.data) f = { missing: true, legacy: old.data };
+  }
+  if (p === ME) {
+    const local = DATA[ME];
+    const remote = f.data || f.legacy;
+    sha[p] = f.sha || null;
+    if (remote && (remote.updatedAt || 0) > (local.updatedAt || 0)) {
+      DATA[ME] = normalize(remote); saveLocal(ME);
+      if (f.legacy) return await push();
+      return true;
+    }
+    if (f.missing || (remote && (remote.updatedAt || 0) < (local.updatedAt || 0))) return await push();
+    return true;
+  }
+  if (f.data) { DATA[p] = normalize(f.data); saveLocal(p); }
+  return true;
+}
+
+async function pullAll(){
+  if (!cfg.token || !ME) return false;
+  try {
+    const repo = await gh('');
+    if (!repo.ok) { status(errText(repo), true); return false; }
+    const a = await pullPerson(ME);
+    const b = await pullPerson(OTHER(ME));
+    applyState();
+    if (a && b) okStatus();
+    return a && b;
+  } catch (e) { status(OFFLINE, true); return false; }
+}
+
+async function push(retry){
+  if (!cfg.token || !ME) return false;
+  if (busy) { schedulePush(); return true; }
+  busy = true;
+  try {
+    const body = { message: 'Datos de ' + PEOPLE[ME], content: b64enc(JSON.stringify(DATA[ME], null, 2)) };
+    if (sha[ME]) body.sha = sha[ME];
+    const r = await gh('/contents/' + fileOf(ME), 'PUT', body);
+    if ((r.status === 409 || r.status === 422) && !retry) {
+      const f = await getFile(fileOf(ME));
+      busy = false;
+      if (f.data) {
+        sha[ME] = f.sha;
+        if ((f.data.updatedAt || 0) > (DATA[ME].updatedAt || 0)) { DATA[ME] = normalize(f.data); saveLocal(ME); applyState(); okStatus(); return true; }
+      }
+      return push(true);
+    }
+    if (!r.ok) { status(errText(r), true); return false; }
+    sha[ME] = (await r.json()).content.sha; okStatus(); return true;
+  } catch (e) { status(OFFLINE, true); return false; }
+  finally { busy = false; }
+}
+function schedulePush(){
+  if (!cfg.token) return;
+  clearTimeout(pushTimer); status('Guardando…');
+  pushTimer = setTimeout(push, 1500);
+}
+
+function renderSync(){
+  const on = !!cfg.token;
+  $('syOwner').value = cfg.owner || ''; $('syRepo').value = cfg.repo || ''; $('syToken').value = on ? '••••••••••' : '';
+  ['syOwner', 'syRepo', 'syToken'].forEach(i => { $(i).disabled = on; });
+  $('syConnect').classList.toggle('hide', on); $('syOff').classList.toggle('hide', !on);
+  $('syMsg').textContent = on
+    ? `Conectado a ${cfg.owner}/${cfg.repo}. Tus cambios se guardan solos y ves los de ${PEOPLE[OTHER(ME || 'alvaro')]}.`
+    : 'Conecta un repo privado de GitHub para tener tus datos en todos tus aparatos y ver los del otro.';
+  if (!on) status('');
+}
+$('syConnect').onclick = async () => {
+  const owner = $('syOwner').value.trim(), repo = $('syRepo').value.trim(), token = $('syToken').value.trim();
+  if (!owner || !repo || !token) { $('syMsg').textContent = 'Rellena los tres campos.'; return; }
+  cfg = { owner, repo, token };
+  $('syMsg').textContent = 'Conectando…';
+  const ok = await pullAll();
+  if (ok) { LS.set('hipo-sync', JSON.stringify(cfg)); renderSync(); }
+  else { $('syMsg').textContent = $('syncLine').textContent; cfg = {}; }
+};
+$('syOff').onclick = () => { cfg = {}; LS.del('hipo-sync'); LS.del('hipotecas-sync'); renderSync(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !busy && cfg.token) pullAll(); });
+
+/* ================= arranque ================= */
+if (ME) {
+  if (!DATA[ME]) { DATA[ME] = freshPerson(); saveLocal(ME); }
+  applyState(); renderSync();
+  if (cfg.token) { status('Sincronizando…'); pullAll(); }
+} else {
+  applyState(); renderSync();
+  $('gate').classList.remove('hide');
+}
+</script>
+</body>
+</html>
