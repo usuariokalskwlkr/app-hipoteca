@@ -195,6 +195,38 @@
   .readonly input,.readonly #tipoSeg .chip,.readonly #plazoSeg .chip{pointer-events:none}
   .readonly .rw{display:none!important}
   .readonly #syncBox input{pointer-events:auto}
+
+  /* v5: juntos, conjunto, hipoteca por casa */
+  .jt{display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,.72);border-radius:999px;padding:6px 16px 6px 6px;font-weight:700;font-size:15px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .jt .sw{width:42px;height:26px;border-radius:26px;background:#d4d1cb;position:relative;transition:background .15s;flex:none}
+  .jt .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .jt.on .sw{background:var(--ink)}
+  .jt.on .sw::after{left:19px}
+  .counting{font-size:14px;font-weight:600;color:#4a4a4a;margin-top:10px}
+  .counting b{font-weight:800;color:var(--ink)}
+  .who{flex-wrap:wrap}
+  .w h5{font-size:13px;font-weight:700;color:var(--muted);margin:16px 0 8px}
+  details.hbox > summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  details.hbox > summary::-webkit-details-marker{display:none}
+  details.hbox > summary b{font-size:15px;font-weight:800}
+  details.hbox > summary span{font-size:13px;font-weight:600;color:var(--muted);text-align:right}
+  details.hbox > summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0 0;flex:none;transition:transform .15s}
+  details.hbox[open] > summary::after{transform:rotate(-135deg);margin-top:4px}
+  details.hbox[open] > summary{margin-bottom:12px}
+  .foot .acts{display:flex;gap:16px}
+  .dup{font-size:14px;font-weight:700;padding:8px 4px;color:#111}
+  .sumrow{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14.5px;font-weight:600;align-items:baseline}
+  .sumrow:first-of-type{border-top:0}
+  .sumrow b{font-weight:800;text-align:right;font-size:15.5px}
+  .sumrow.head{font-size:12.5px;color:var(--muted);font-weight:700}
+  .sumrow.head span{text-align:right}
+  .sumrow.tot{border-top:2px solid var(--ink)}
+  .apply{margin-top:14px}
+  html.dark .jt{background:rgba(255,255,255,.08)}
+  html.dark .jt .sw{background:#46464a}
+  html.dark .jt.on .sw{background:#f3f3f3}
+  html.dark .jt.on .sw::after{background:#121212}
+  html.dark .counting{color:#bdbdbd}
 </style>
 <script>
 (function(){
@@ -216,11 +248,12 @@
 <div class="app" id="app">
   <header>
     <div class="top">
-      <div class="hello" id="hello">Hola</div>
+      <button class="jt" id="juntosBtn" aria-pressed="false"><span class="sw"></span>Juntos</button>
       <div class="av" id="avatar">Á</div>
     </div>
     <h1 id="title">Tus casas</h1>
     <div class="who" id="who"></div>
+    <div class="counting" id="counting"></div>
     <div class="ro" id="roBanner">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
       <span id="roText"></span>
@@ -242,19 +275,24 @@
 
   <section class="view" id="v-yo">
     <div class="hero">
-      <div class="lbl">Con tu ahorro llegas hasta</div>
+      <div class="lbl" id="maxLbl">Con tu ahorro llegas hasta</div>
       <div class="big" id="maxPrecio">—</div>
       <p id="maxHint"></p>
     </div>
-    <div class="card">
+    <div class="card" id="meCard">
       <h3>Tu situación</h3>
       <div class="fields">
-        <div class="f"><label>Ahorro disponible</label><div class="in"><input type="number" inputmode="decimal" data-k="ahorro" placeholder="0"><span>€</span></div></div>
-        <div class="f"><label>Ahorras al mes</label><div class="in"><input type="number" inputmode="decimal" data-k="ahorroMes" placeholder="0"><span>€</span></div></div>
-        <div class="f"><label>Ingresos netos al mes</label><div class="in"><input type="number" inputmode="decimal" data-k="ingresos" placeholder="0"><span>€</span></div></div>
-        <div class="f"><label>Otras deudas al mes</label><div class="in"><input type="number" inputmode="decimal" data-k="deudas" placeholder="0"><span>€</span></div></div>
+        <div class="f"><label>Ahorro disponible</label><div class="in"><input type="number" inputmode="decimal" data-p="ahorro" placeholder="0"><span>€</span></div></div>
+        <div class="f"><label>Ahorras al mes</label><div class="in"><input type="number" inputmode="decimal" data-p="ahorroMes" placeholder="0"><span>€</span></div></div>
+        <div class="f"><label>Ingresos netos al mes</label><div class="in"><input type="number" inputmode="decimal" data-p="ingresos" placeholder="0"><span>€</span></div></div>
+        <div class="f"><label>Otras deudas al mes</label><div class="in"><input type="number" inputmode="decimal" data-p="deudas" placeholder="0"><span>€</span></div></div>
       </div>
-      <p class="hint">Si compras con alguien, suma ingresos y ahorro de los dos.</p>
+      <p class="hint">Pon solo lo tuyo. Para sumar lo de los dos, activa «Juntos» arriba.</p>
+    </div>
+    <div class="card hide" id="bothCard">
+      <h3>Vuestra situación</h3>
+      <div id="bothRows"></div>
+      <p class="hint">Cada uno cambia sus números en su propia zona.</p>
     </div>
     <div class="card">
       <h3>Apariencia</h3>
@@ -270,47 +308,15 @@
 
   <section class="view" id="v-hipo">
     <div class="card">
-      <h3>Financiación</h3>
-      <div class="fields">
-        <div class="f"><label>% que financia el banco</label><div class="in"><input type="number" inputmode="decimal" data-k="financiacion"><span>%</span></div></div>
-      </div>
-      <p class="hint">Lo habitual en vivienda habitual es el 80 %. La entrada y los gastos salen de tu ahorro.</p>
-    </div>
-    <div class="card">
-      <h3>Tipo de interés</h3>
-      <div class="chips" id="tipoSeg">
-        <button class="chip" data-tipo="fijo">Fijo</button>
-        <button class="chip" data-tipo="variable">Variable</button>
-        <button class="chip" data-tipo="mixto">Mixto</button>
-      </div>
-      <div class="fields" style="margin-top:14px">
-        <div class="f" data-show="fijo mixto"><label>TIN fijo</label><div class="in"><input type="number" step="0.01" inputmode="decimal" data-k="tinFijo"><span>%</span></div></div>
-        <div class="f" data-show="mixto"><label>Años a tipo fijo</label><div class="in"><input type="number" inputmode="numeric" data-k="anosFijos"><span>años</span></div></div>
-        <div class="f" data-show="variable mixto"><label>Euríbor 12 meses</label><div class="in"><input type="number" step="0.001" inputmode="decimal" data-k="euribor"><span>%</span></div></div>
-        <div class="f" data-show="variable mixto"><label>Diferencial</label><div class="in"><input type="number" step="0.01" inputmode="decimal" data-k="diferencial"><span>%</span></div></div>
-      </div>
-      <p class="hint" data-show="variable mixto">El tramo variable se calcula con el Euríbor que pongas aquí. En la realidad cambia en cada revisión.</p>
-    </div>
-    <div class="card">
-      <h3>Plazos a comparar</h3>
-      <div class="chips" id="plazoSeg"></div>
-    </div>
-    <div class="card">
-      <h3>Gastos de compra · segunda mano</h3>
-      <div class="fields">
-        <div class="f"><label>ITP</label><div class="in"><input type="number" step="0.1" inputmode="decimal" data-k="itp"><span>%</span></div></div>
-        <div class="f"><label>Notaría</label><div class="in"><input type="number" inputmode="decimal" data-k="notaria"><span>€</span></div></div>
-        <div class="f"><label>Registro</label><div class="in"><input type="number" inputmode="decimal" data-k="registro"><span>€</span></div></div>
-        <div class="f"><label>Gestoría</label><div class="in"><input type="number" inputmode="decimal" data-k="gestoria"><span>€</span></div></div>
-        <div class="f"><label>Tasación</label><div class="in"><input type="number" inputmode="decimal" data-k="tasacion"><span>€</span></div></div>
-        <div class="f"><label>Otros (mudanza, reforma…)</label><div class="in"><input type="number" inputmode="decimal" data-k="otros" placeholder="0"><span>€</span></div></div>
-      </div>
-      <p class="hint">El ITP depende de la comunidad (en Madrid, 6 %). Notaría, registro, gestoría y tasación son estimaciones: pon lo que te presupuesten.</p>
+      <h3>Hipoteca para casas nuevas</h3>
+      <p class="hint" style="margin:-6px 0 14px">Cada casa tiene su propia hipoteca. Estos valores son los que llevan las casas que añadas a partir de ahora.</p>
+      <div id="defBox"></div>
+      <button class="btn ghost apply rw" id="applyAll" style="background:var(--bg)">Aplicar a todas las casas</button>
     </div>
     <div class="card" id="syncBox">
       <h3>Sincronizar</h3>
       <div class="fields">
-        <div class="f"><label>Usuario de GitHub</label><div class="in"><input class="txt" id="syOwner" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="alvaroseijomayoral"></div></div>
+        <div class="f"><label>Usuario de GitHub</label><div class="in"><input class="txt" id="syOwner" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="usuario"></div></div>
         <div class="f"><label>Repo privado de datos</label><div class="in"><input class="txt" id="syRepo" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="hipotecas-datos"></div></div>
       </div>
       <div class="f" style="margin-top:10px"><label>Token</label><div class="in"><input class="txt" id="syToken" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…"></div></div>
@@ -338,7 +344,7 @@
 <div class="gate hide" id="gate">
   <div class="inner">
     <h1>¿Quién eres?</h1>
-    <p class="sub">Cada uno tiene su zona con sus casas y sus números.</p>
+    <p class="sub">Cada uno tiene su zona con sus casas y sus números, y además hay una zona en conjunto.</p>
     <button class="pick" data-p="alvaro" style="background:var(--pink-soft)"><span class="av">Á</span><span><b>Álvaro</b><small>Entrar en mi zona</small></span><span class="arr">→</span></button>
     <button class="pick" data-p="nacho" style="background:var(--green-soft)"><span class="av">N</span><span><b>Nacho</b><small>Entrar en mi zona</small></span><span class="arr">→</span></button>
     <p class="note">Solo te lo pregunto la primera vez en este navegador.</p>
@@ -348,63 +354,79 @@
 <script>
 /* ================= estado ================= */
 const PEOPLE = { alvaro: 'Álvaro', nacho: 'Nacho' };
-const OTHER = p => p === 'alvaro' ? 'nacho' : 'alvaro';
+const ZONES = { alvaro: 'Álvaro', nacho: 'Nacho', conjunto: 'Conjunto' };
+const ZLIST = ['alvaro', 'nacho', 'conjunto'];
 const COLORS = ['var(--pink-soft)', 'var(--butter)', 'var(--sky)', 'var(--green-soft)', 'var(--lilac)', 'var(--peach)'];
-const DEFAULTS = {
-  ahorro: 0, ahorroMes: 0, ingresos: 0, deudas: 0,
-  financiacion: 80,
-  tipo: 'fijo', tinFijo: 2.5, anosFijos: 10, euribor: 3.359, diferencial: 0.6,
-  plazos: [20, 25, 30], compPlazo: 30,
-  itp: 6, notaria: 900, registro: 600, gestoria: 350, tasacion: 400, otros: 0,
-  casas: [], updatedAt: 0
-};
+const HKEYS = ['financiacion', 'tipo', 'tinFijo', 'anosFijos', 'euribor', 'diferencial', 'plazos', 'itp', 'notaria', 'registro', 'gestoria', 'tasacion', 'otros'];
+const HDEF = { financiacion: 80, tipo: 'fijo', tinFijo: 2.5, anosFijos: 10, euribor: 3.359, diferencial: 0.6, plazos: [20, 25, 30],
+  itp: 6, notaria: 900, registro: 600, gestoria: 350, tasacion: 400, otros: 0 };
+const PKEYS = ['ahorro', 'ahorroMes', 'ingresos', 'deudas'];
 const PLAZOS = [10, 15, 20, 25, 30, 35, 40];
 const LS = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} },
   del(k){ try { localStorage.removeItem(k); } catch (e) {} }
 };
-const key = p => 'hipo-v2-' + p;
-
-function normalize(d){
-  const s = Object.assign({}, DEFAULTS, d || {});
-  s.casas = (s.casas || []).map((c, i) => Object.assign({ color: i % COLORS.length }, c));
-  if (!Array.isArray(s.plazos) || !s.plazos.length) s.plazos = [20, 25, 30];
-  return s;
-}
-function loadPerson(p){
-  let raw = LS.get(key(p));
-  if (!raw && p === 'alvaro') raw = LS.get('hipotecas-v1'); // datos de la versión anterior
-  if (!raw) return null;
-  try { return normalize(JSON.parse(raw)); } catch (e) { return null; }
-}
-function freshPerson(){
-  const s = normalize({});
-  s.casas = [{ id: uid(), nombre: 'Casa 1', precio: 250000, nota: '', color: 0 }];
-  return s;
-}
-
-let ME = LS.get('hipo-yo');
-if (!PEOPLE[ME]) ME = null;
-let VIEW = ME || 'alvaro';
-const DATA = { alvaro: loadPerson('alvaro'), nacho: loadPerson('nacho') };
-let S = DATA[VIEW];
-const active = { alvaro: undefined, nacho: undefined };
-const RO = () => VIEW !== ME;
-
-function uid(){ return Math.random().toString(36).slice(2, 9); }
-function saveLocal(p){ if (DATA[p]) LS.set(key(p), JSON.stringify(DATA[p])); }
-function save(){
-  if (RO()) return;
-  DATA[ME].updatedAt = Date.now();
-  saveLocal(ME);
-  schedulePush();
-}
+const key = z => 'hipo-v2-' + z;
+const uid = () => Math.random().toString(36).slice(2, 9);
 const n = v => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
 const eur = v => isFinite(v) ? (v < 0 ? '-' : '') + String(Math.round(Math.abs(v))).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €' : '—';
-const pct = v => isFinite(v) ? v.toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' %' : '—';
+const pct1 = v => isFinite(v) ? v.toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' %' : '—';
+const pct = v => isFinite(v) ? v.toLocaleString('es-ES', { maximumFractionDigits: 3 }) + ' %' : '—';
 const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const fmtNum = v => v ? String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
 const $ = id => document.getElementById(id);
+
+function pickH(o){
+  const h = {};
+  HKEYS.forEach(k => { h[k] = o && o[k] !== undefined ? o[k] : HDEF[k]; });
+  h.plazos = Array.isArray(h.plazos) && h.plazos.length ? [...h.plazos] : [20, 25, 30];
+  return h;
+}
+function normalize(d, z){
+  d = d || {};
+  const s = { updatedAt: d.updatedAt || 0, compPlazo: d.compPlazo || 30, def: pickH(d.def || d), casas: [] };
+  if (z !== 'conjunto') PKEYS.forEach(k => { s[k] = d[k] !== undefined ? d[k] : 0; });
+  s.casas = (d.casas || []).map((c, i) => ({
+    id: c.id || uid(), nombre: c.nombre || '', precio: c.precio || 0, nota: c.nota || '',
+    color: c.color !== undefined ? c.color : i % COLORS.length, h: pickH(c.h || s.def)
+  }));
+  return s;
+}
+function loadZone(z){
+  let raw = LS.get(key(z));
+  if (!raw && z === 'alvaro') raw = LS.get('hipotecas-v1');
+  if (!raw) return null;
+  try { return normalize(JSON.parse(raw), z); } catch (e) { return null; }
+}
+function fresh(z){
+  const s = normalize({}, z);
+  if (z !== 'conjunto') s.casas = [{ id: uid(), nombre: 'Casa 1', precio: 250000, nota: '', color: 0, h: pickH(s.def) }];
+  return s;
+}
+
+let ME = LS.get('hipo-yo'); if (!PEOPLE[ME]) ME = null;
+let VIEW = ME || 'alvaro';
+const DATA = { alvaro: loadZone('alvaro'), nacho: loadZone('nacho'), conjunto: loadZone('conjunto') };
+if (!DATA.conjunto) DATA.conjunto = fresh('conjunto');
+let S = DATA[VIEW];
+const active = { alvaro: undefined, nacho: undefined, conjunto: undefined };
+const RO = () => VIEW !== 'conjunto' && VIEW !== ME;
+const saveLocal = z => { if (DATA[z]) LS.set(key(z), JSON.stringify(DATA[z])); };
+function save(){
+  if (RO() || !S) return;
+  S.updatedAt = Date.now(); saveLocal(VIEW); dirty.add(VIEW); schedulePush();
+}
+
+/* ---------- juntos ---------- */
+function getJ(z){ const v = LS.get('hipo-juntos-' + z); return v === null ? z === 'conjunto' : v === '1'; }
+function setJ(z, on){ LS.set('hipo-juntos-' + z, on ? '1' : '0'); }
+function finance(){
+  const who = getJ(VIEW) ? ['alvaro', 'nacho'] : [VIEW === 'conjunto' ? (ME || 'alvaro') : VIEW];
+  const F = { ahorro: 0, ahorroMes: 0, ingresos: 0, deudas: 0, who };
+  who.forEach(p => { const d = DATA[p]; if (d) PKEYS.forEach(k => { F[k] += n(d[k]); }); });
+  return F;
+}
 
 /* ================= cálculos ================= */
 function cuota(P, tin, meses){
@@ -418,73 +440,128 @@ function saldoTras(P, tin, c, m){
   const f = Math.pow(1 + i, m);
   return P * f - c * (f - 1) / i;
 }
-function simular(P, anos){
-  const N = anos * 12, varTin = n(S.euribor) + n(S.diferencial);
-  if (S.tipo === 'fijo' || S.tipo === 'variable') {
-    const c = cuota(P, S.tipo === 'fijo' ? n(S.tinFijo) : varTin, N);
+function simular(P, anos, H){
+  const N = anos * 12, varTin = n(H.euribor) + n(H.diferencial);
+  if (H.tipo === 'fijo' || H.tipo === 'variable') {
+    const c = cuota(P, H.tipo === 'fijo' ? n(H.tinFijo) : varTin, N);
     return { c1: c, c2: null, intereses: c * N - P };
   }
-  const mf = Math.min(Math.max(0, n(S.anosFijos)) * 12, N);
-  const c1 = cuota(P, n(S.tinFijo), N);
+  const mf = Math.min(Math.max(0, n(H.anosFijos)) * 12, N);
+  const c1 = cuota(P, n(H.tinFijo), N);
   if (mf >= N) return { c1, c2: null, intereses: c1 * N - P };
-  const c2 = cuota(saldoTras(P, n(S.tinFijo), c1, mf), varTin, N - mf);
+  const c2 = cuota(saldoTras(P, n(H.tinFijo), c1, mf), varTin, N - mf);
   return { c1, c2, intereses: c1 * mf + c2 * (N - mf) - P };
 }
-const gastosFijos = () => n(S.notaria) + n(S.registro) + n(S.gestoria) + n(S.tasacion) + n(S.otros);
-function calcCasa(precio){
-  const hipoteca = precio * n(S.financiacion) / 100, entrada = precio - hipoteca;
-  const itp = precio * n(S.itp) / 100, gastos = itp + gastosFijos(), necesario = entrada + gastos;
-  return { hipoteca, entrada, itp, gastos, necesario, diff: n(S.ahorro) - necesario };
+const gastosFijos = H => n(H.notaria) + n(H.registro) + n(H.gestoria) + n(H.tasacion) + n(H.otros);
+function calcCasa(precio, H, F){
+  const hipoteca = precio * n(H.financiacion) / 100, entrada = precio - hipoteca;
+  const itp = precio * n(H.itp) / 100, gastos = itp + gastosFijos(H), necesario = entrada + gastos;
+  return { hipoteca, entrada, itp, gastos, necesario, diff: F.ahorro - necesario };
 }
-function nivel(p){ return p <= 30 ? ['ok', 'Cómodo'] : p <= 35 ? ['warn', 'Justo'] : ['bad', 'Alto']; }
-function endeud(cuotaMes){
-  if (n(S.ingresos) <= 0) return null;
-  return (cuotaMes + n(S.deudas)) / n(S.ingresos) * 100;
-}
-function llegada(diff){
+const nivel = p => p <= 30 ? 'ok' : p <= 35 ? 'warn' : 'bad';
+const endeud = (cm, F) => F.ingresos > 0 ? (cm + F.deudas) / F.ingresos * 100 : null;
+function llegada(diff, F){
   if (diff >= 0) return { ya: true };
-  const am = n(S.ahorroMes);
-  if (am <= 0) return { ya: false, meses: null };
-  const meses = Math.ceil(-diff / am);
+  if (F.ahorroMes <= 0) return { ya: false, meses: null };
+  const meses = Math.ceil(-diff / F.ahorroMes);
   const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + meses);
   const fecha = d.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' }).replace('.', '');
   const a = Math.floor(meses / 12), m = meses % 12;
   const dur = [a ? a + (a === 1 ? ' año' : ' años') : '', m ? m + (m === 1 ? ' mes' : ' meses') : ''].filter(Boolean).join(' y ');
   return { ya: false, meses, fecha, dur };
 }
+function hSummary(H){
+  const t = H.tipo === 'fijo' ? `Fijo ${pct(n(H.tinFijo))}`
+    : H.tipo === 'variable' ? `Variable ${pct(n(H.euribor) + n(H.diferencial))}`
+    : `Mixto ${n(H.anosFijos)} años`;
+  return `${t} · ${pct(n(H.financiacion))} financiado`;
+}
+
+/* ================= editor de hipoteca (casa o valores por defecto) ================= */
+function fld(k, label, suf, extra){
+  return `<div class="f" ${extra || ''}><label>${label}</label><div class="in"><input type="number" step="any" inputmode="decimal" data-k="${k}"><span>${suf}</span></div></div>`;
+}
+function hEditor(){
+  return `
+    <div class="chips tipo">
+      <button class="chip" data-tipo="fijo">Fijo</button><button class="chip" data-tipo="variable">Variable</button><button class="chip" data-tipo="mixto">Mixto</button>
+    </div>
+    <div class="fields" style="margin-top:12px">
+      ${fld('financiacion', '% que financia el banco', '%')}
+      ${fld('tinFijo', 'TIN fijo', '%', 'data-show="fijo mixto"')}
+      ${fld('anosFijos', 'Años a tipo fijo', 'años', 'data-show="mixto"')}
+      ${fld('euribor', 'Euríbor 12 meses', '%', 'data-show="variable mixto"')}
+      ${fld('diferencial', 'Diferencial', '%', 'data-show="variable mixto"')}
+    </div>
+    <h5>Plazos a comparar</h5>
+    <div class="chips plz">${PLAZOS.map(a => `<button class="chip" data-a="${a}">${a} años</button>`).join('')}</div>
+    <h5>Gastos de compra · segunda mano</h5>
+    <div class="fields">
+      ${fld('itp', 'ITP', '%')}${fld('notaria', 'Notaría', '€')}${fld('registro', 'Registro', '€')}
+      ${fld('gestoria', 'Gestoría', '€')}${fld('tasacion', 'Tasación', '€')}${fld('otros', 'Otros (mudanza, reforma…)', '€')}
+    </div>
+    <p class="hint">El ITP depende de la comunidad (en Madrid, 6 %). Notaría, registro, gestoría y tasación son estimaciones: pon lo que te presupuesten.</p>`;
+}
+function bindEditor(root, H, onChange){
+  const paint = () => {
+    root.querySelectorAll('.tipo .chip').forEach(b => b.classList.toggle('on', b.dataset.tipo === H.tipo));
+    root.querySelectorAll('.plz .chip').forEach(b => b.classList.toggle('on', H.plazos.includes(+b.dataset.a)));
+    root.querySelectorAll('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(H.tipo)));
+  };
+  root.querySelectorAll('input[data-k]').forEach(i => {
+    const k = i.dataset.k;
+    i.value = H[k] === 0 && k === 'otros' ? '' : H[k];
+    if (k === 'otros') i.placeholder = '0';
+    i.disabled = RO();
+    i.oninput = () => { if (RO()) return; H[k] = n(i.value); onChange(); };
+  });
+  root.querySelectorAll('.tipo .chip').forEach(b => b.onclick = () => { if (RO()) return; H.tipo = b.dataset.tipo; paint(); onChange(); });
+  root.querySelectorAll('.plz .chip').forEach(b => b.onclick = () => {
+    if (RO()) return;
+    const a = +b.dataset.a;
+    if (H.plazos.includes(a)) { if (H.plazos.length > 1) H.plazos = H.plazos.filter(x => x !== a); } else H.plazos.push(a);
+    paint(); onChange();
+  });
+  paint();
+}
 
 /* ================= vista: casas ================= */
 const ICON_HOUSE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>';
 const CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>';
-const fmtNum = v => v ? String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
 
-function noData(){
-  return `<div class="empty"><b>${PEOPLE[VIEW]} aún no tiene datos</b><p>Aparecerán aquí cuando ${PEOPLE[VIEW]} abra la app en su aparato y la conecte al mismo repo.</p></div>`;
+function nextName(){
+  let max = 0;
+  S.casas.forEach(c => { const m = /^casa\s+(\d+)\s*$/i.exec(c.nombre || ''); if (m) max = Math.max(max, +m[1]); });
+  return 'Casa ' + (max + 1);
 }
-function subLine(c){
+function noData(){
+  return `<div class="empty"><b>${ZONES[VIEW]} aún no tiene datos</b><p>Aparecerán aquí cuando ${ZONES[VIEW]} abra la app en su aparato y la conecte al mismo repo.</p></div>`;
+}
+function subLine(c, F){
   const precio = n(c.precio);
   if (!precio) return 'Sin precio';
-  const r = calcCasa(precio);
+  const r = calcCasa(precio, c.h, F);
   return eur(precio) + ' · ' + (r.diff >= 0 ? 'te llega' : 'faltan ' + eur(-r.diff));
 }
 function renderCasas(){
   const stack = $('stack');
   if (!S) { stack.innerHTML = noData(); return; }
-  if (active[VIEW] !== null && !S.casas.find(c => c.id === active[VIEW])) active[VIEW] = undefined;
+  const F = finance();
+  if (active[VIEW] && !S.casas.find(c => c.id === active[VIEW])) active[VIEW] = undefined;
   if (active[VIEW] === undefined) active[VIEW] = S.casas[0] ? S.casas[0].id : null;
 
   stack.innerHTML = S.casas.map(c => {
     const open = c.id === active[VIEW];
-    const done = n(c.precio) > 0 && calcCasa(n(c.precio)).diff >= 0;
+    const done = n(c.precio) > 0 && calcCasa(n(c.precio), c.h, F).diff >= 0;
     return `<div class="hc ${open ? 'open' : ''}" data-id="${c.id}" style="background:${COLORS[c.color % COLORS.length]}">
       <button class="hc-head">
         <span class="hc-ic">${ICON_HOUSE}</span>
-        <span class="hc-t"><b>${esc(c.nombre || 'Sin nombre')}</b><span class="hc-sub">${subLine(c)}</span></span>
+        <span class="hc-t"><b>${esc(c.nombre || 'Sin nombre')}</b><span class="hc-sub">${subLine(c, F)}</span></span>
         <span class="dot ${done ? 'done' : ''}">${done ? CHECK : ''}</span>
       </button>
       ${open ? '<div class="body"></div>' : ''}
     </div>`;
-  }).join('') + (S.casas.length ? '' : `<div class="empty"><b>Sin casas</b><p>${RO() ? 'Todavía no ha añadido ninguna.' : 'Añade la primera.'}</p></div>`)
+  }).join('') + (S.casas.length ? '' : `<div class="empty"><b>Sin casas</b><p>${RO() ? 'Todavía no hay ninguna.' : 'Añade la primera.'}</p></div>`)
     + (RO() ? '' : `<button class="add" id="addHouse">＋ Añadir casa</button>`);
 
   stack.querySelectorAll('.hc-head').forEach(h => h.onclick = () => {
@@ -494,7 +571,7 @@ function renderCasas(){
   });
   const add = $('addHouse');
   if (add) add.onclick = () => {
-    const c = { id: uid(), nombre: 'Casa ' + (S.casas.length + 1), precio: 0, nota: '', color: S.casas.length % COLORS.length };
+    const c = { id: uid(), nombre: nextName(), precio: 0, nota: '', color: S.casas.length % COLORS.length, h: pickH(S.def) };
     S.casas.push(c); active[VIEW] = c.id; save(); renderCasas(); renderComp();
     const pi = stack.querySelector('.pin input'); if (pi) { pi.focus(); pi.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   };
@@ -516,9 +593,13 @@ function renderBody(card, c){
       <div><label class="lbl">Nota</label><input class="noteIn" value="${esc(c.nota || '')}" placeholder="Barrio, m², enlace…" ${dis}></div>
     </div>
     <div class="calc"></div>
+    <details class="w hbox">
+      <summary><b>Hipoteca de esta casa</b><span class="hsum">${hSummary(c.h)}</span></summary>
+      <div class="hed">${hEditor()}</div>
+    </details>
     <div class="foot rw">
       <div class="swatches">${COLORS.map((col, i) => `<button data-i="${i}" class="${i === c.color % COLORS.length ? 'on' : ''}" style="background:${col}" aria-label="Color"></button>`).join('')}</div>
-      <button class="del">Eliminar</button>
+      <div class="acts"><button class="dup">Duplicar</button><button class="del">Eliminar</button></div>
     </div>`;
   const [nm, nt, pr] = [body.querySelector('.name'), body.querySelector('.noteIn'), body.querySelector('.pin input')];
   const head = card.querySelector('.hc-t');
@@ -529,7 +610,16 @@ function renderBody(card, c){
     c.precio = digits ? +digits : 0; pr.value = fmtNum(c.precio); fitPin(pr);
     save(); renderCalc(card, c); renderComp();
   };
+  bindEditor(body.querySelector('.hed'), c.h, () => {
+    save(); body.querySelector('.hsum').textContent = hSummary(c.h); renderCalc(card, c); renderComp();
+  });
   body.querySelectorAll('.swatches button').forEach(b => b.onclick = () => { c.color = +b.dataset.i; save(); renderCasas(); renderComp(); });
+  body.querySelector('.dup').onclick = () => {
+    const copy = { id: uid(), nombre: nextName(), precio: c.precio, nota: c.nota, color: (c.color + 1) % COLORS.length, h: pickH(c.h) };
+    const idx = S.casas.findIndex(x => x.id === c.id);
+    S.casas.splice(idx + 1, 0, copy); active[VIEW] = copy.id; save(); renderCasas(); renderComp();
+    const el = $('stack').querySelector('.hc.open'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
   body.querySelector('.del').onclick = () => {
     if (!confirm('¿Eliminar «' + (c.nombre || 'esta casa') + '»?')) return;
     S.casas = S.casas.filter(x => x.id !== c.id); active[VIEW] = undefined; save(); renderCasas(); renderComp();
@@ -540,30 +630,27 @@ function renderBody(card, c){
 function fitPin(el){ el.style.width = Math.max(2, (el.value || el.placeholder).length * 0.56 + 0.15) + 'em'; }
 
 function renderCalc(card, c){
+  const F = finance(), H = c.h;
   const box = card.querySelector('.calc'), needV = card.querySelector('.needV');
-  const done = card.querySelector('.dot'), sub = card.querySelector('.hc-sub');
-  if (sub) sub.textContent = subLine(c);
+  const dot = card.querySelector('.dot'), sub = card.querySelector('.hc-sub');
+  if (sub) sub.textContent = subLine(c, F);
   const precio = n(c.precio);
   if (!precio) { needV.textContent = '—'; box.innerHTML = `<div class="w"><p class="hint" style="margin:0">Pon el precio para ver los números.</p></div>`; return; }
-  const r = calcCasa(precio);
-  if (done) { const ok = r.diff >= 0; done.classList.toggle('done', ok); done.innerHTML = ok ? CHECK : ''; }
+  const r = calcCasa(precio, H, F);
+  if (dot) { const ok = r.diff >= 0; dot.classList.toggle('done', ok); dot.innerHTML = ok ? CHECK : ''; }
   needV.textContent = eur(r.necesario);
-  const ahorro = n(S.ahorro);
-  const prog = r.necesario > 0 ? Math.min(1, ahorro / r.necesario) : 1;
-  const l = llegada(r.diff);
-  const cuando = l.ya ? `<span class="chipi" style="background:var(--ok-bg)">Ya te llega</span>`
+  const prog = r.necesario > 0 ? Math.min(1, F.ahorro / r.necesario) : 1;
+  const l = llegada(r.diff, F);
+  const cuando = l.ya ? `<span class="chipi" style="background:var(--ok-bg);color:#111">Ya os llega</span>`
     : l.meses ? `<span class="chipi">Llegas en ${l.dur} · ${l.fecha}</span>`
-    : `<span class="chipi" style="color:var(--muted)">Pon tu ahorro mensual en «Yo»</span>`;
-
-  const plazos = [...S.plazos].sort((a, b) => a - b);
-  const rows = plazos.map(a => {
-    const s = simular(r.hipoteca, a);
-    const e = endeud(Math.max(s.c1, s.c2 || 0));
-    const tag = e === null ? `<span class="tag na">Sin sueldo</span>` : `<span class="tag ${nivel(e)[0]}">${pct(e)}</span>`;
-    const sub = (s.c2 !== null ? `luego ${eur(s.c2)} · ` : '') + `intereses ${eur(s.intereses)}`;
-    return `<div class="q"><span class="y">${a} años</span><span class="c"><b>${eur(s.c1)}</b><small>${sub}</small></span>${tag}</div>`;
+    : `<span class="chipi" style="color:var(--muted)">Falta el ahorro mensual en «Yo»</span>`;
+  const rows = [...H.plazos].sort((a, b) => a - b).map(a => {
+    const s = simular(r.hipoteca, a, H);
+    const e = endeud(Math.max(s.c1, s.c2 || 0), F);
+    const tag = e === null ? `<span class="tag na">Sin sueldo</span>` : `<span class="tag ${nivel(e)}">${pct1(e)}</span>`;
+    const subt = (s.c2 !== null ? `luego ${eur(s.c2)} · ` : '') + `intereses ${eur(s.intereses)}`;
+    return `<div class="q"><span class="y">${a} años</span><span class="c"><b>${eur(s.c1)}</b><small>${subt}</small></span>${tag}</div>`;
   }).join('');
-
   box.innerHTML = `
     <div class="tiles">
       <div class="tl"><span>Entrada</span><b>${eur(r.entrada)}</b></div>
@@ -571,14 +658,14 @@ function renderCalc(card, c){
       <div class="tl"><span>Hipoteca</span><b>${eur(r.hipoteca)}</b></div>
     </div>
     <div class="w">
-      <h4>Tu ahorro · ${eur(ahorro)} de ${eur(r.necesario)}</h4>
+      <h4>Ahorro · ${eur(F.ahorro)} de ${eur(r.necesario)}</h4>
       <div class="track"><div class="fill" style="width:${prog * 100}%"></div></div>
-      <div class="status"><b>${r.diff >= 0 ? 'Te sobran ' + eur(r.diff) : 'Te faltan ' + eur(-r.diff)}</b>${cuando}</div>
+      <div class="status"><b>${r.diff >= 0 ? 'Sobran ' + eur(r.diff) : 'Faltan ' + eur(-r.diff)}</b>${cuando}</div>
     </div>
     <div class="w">
       <h4>Cuota al mes y endeudamiento</h4>
       ${rows}
-      ${S.tipo === 'mixto' && n(S.anosFijos) > 0 ? `<p class="hint">Mixto: ${n(S.anosFijos)} años al ${pct(n(S.tinFijo))} y después al ${pct(n(S.euribor) + n(S.diferencial))}.</p>` : ''}
+      ${H.tipo === 'mixto' && n(H.anosFijos) > 0 ? `<p class="hint">Mixto: ${n(H.anosFijos)} años al ${pct(n(H.tinFijo))} y después al ${pct(n(H.euribor) + n(H.diferencial))}.</p>` : ''}
       <div class="legend"><span><i style="background:var(--ok-bg)"></i>Hasta 30 %</span><span><i style="background:var(--warn-bg)"></i>30–35 %</span><span><i style="background:var(--bad-bg)"></i>Más de 35 %</span></div>
     </div>`;
 }
@@ -587,107 +674,117 @@ function renderCalc(card, c){
 function renderComp(){
   const grid = $('compGrid'), seg = $('compPlazos'), bars = $('compBars'), chart = $('compChartCard');
   if (!S) { chart.classList.add('hide'); grid.style.display = 'block'; grid.innerHTML = noData(); return; }
-  const plazos = [...S.plazos].sort((a, b) => a - b);
-  if (!plazos.includes(S.compPlazo)) S.compPlazo = plazos[plazos.length - 1];
-  seg.innerHTML = plazos.map(a => `<button class="chip ${a === S.compPlazo ? 'on' : ''}" data-a="${a}">${a} años</button>`).join('');
-  seg.querySelectorAll('.chip').forEach(b => b.onclick = () => { S.compPlazo = +b.dataset.a; if (!RO()) saveLocal(ME); renderComp(); });
   const casas = S.casas.filter(c => n(c.precio) > 0);
   if (!casas.length) {
     chart.classList.add('hide'); grid.style.display = 'block';
     grid.innerHTML = `<div class="empty"><b>Nada que comparar</b><p>Añade casas con precio.</p></div>`; return;
   }
+  const F = finance();
+  const plazos = [...new Set(casas.flatMap(c => c.h.plazos))].sort((a, b) => a - b);
+  if (!plazos.includes(S.compPlazo)) S.compPlazo = plazos[plazos.length - 1];
+  seg.innerHTML = plazos.map(a => `<button class="chip ${a === S.compPlazo ? 'on' : ''}" data-a="${a}">${a} años</button>`).join('');
+  seg.querySelectorAll('.chip').forEach(b => b.onclick = () => { S.compPlazo = +b.dataset.a; saveLocal(VIEW); renderComp(); });
   chart.classList.remove('hide'); grid.style.display = '';
-  const data = casas.map(c => { const r = calcCasa(n(c.precio)); return { c, r, s: simular(r.hipoteca, S.compPlazo) }; });
+  const data = casas.map(c => { const r = calcCasa(n(c.precio), c.h, F); return { c, r, s: simular(r.hipoteca, S.compPlazo, c.h) }; });
   const max = Math.max(...data.map(d => d.s.c1)) || 1;
   bars.innerHTML = data.map(d => `<div class="b"><div class="col" style="height:${Math.max(20, d.s.c1 / max * 100)}%;background:${COLORS[d.c.color % COLORS.length]}">${fmtNum(d.s.c1)}</div><small>${esc(d.c.nombre || 'Sin nombre')}</small></div>`).join('');
   grid.innerHTML = data.map(({ c, r, s }) => {
-    const e = endeud(Math.max(s.c1, s.c2 || 0)), l = llegada(r.diff);
+    const e = endeud(Math.max(s.c1, s.c2 || 0), F), l = llegada(r.diff, F);
     return `<div class="cc" style="background:${COLORS[c.color % COLORS.length]}">
-      <div><div class="n">${esc(c.nombre || 'Sin nombre')}</div><div class="p">${eur(n(c.precio))}</div></div>
+      <div><div class="n">${esc(c.nombre || 'Sin nombre')}</div><div class="p">${eur(n(c.precio))} · ${esc(hSummary(c.h))}</div></div>
       <div class="k"><span>Cuota</span><b>${eur(s.c1)}</b></div>
       <div class="k"><span>${r.diff >= 0 ? 'Sobra' : 'Falta'}</span><b>${eur(Math.abs(r.diff))}</b></div>
-      <div class="k"><span>Endeud.</span><b>${e === null ? '—' : pct(e)}</b></div>
+      <div class="k"><span>Endeud.</span><b>${e === null ? '—' : pct1(e)}</b></div>
       <div class="k"><span>Llegas</span><b>${l.ya ? 'Ya' : (l.meses ? l.fecha : '—')}</b></div>
     </div>`;
   }).join('');
 }
 
-/* ================= vista: yo / hipoteca ================= */
-function fillInputs(){
-  document.querySelectorAll('input[data-k]').forEach(inp => {
-    const k = inp.dataset.k;
-    if (!S) { inp.value = ''; return; }
-    inp.value = S[k] || S[k] === 0 ? S[k] : '';
-    if (inp.value === '0' && ['ahorro', 'ahorroMes', 'ingresos', 'deudas', 'otros'].includes(k)) inp.value = '';
-    inp.disabled = RO();
-  });
+/* ================= vista: yo ================= */
+function renderYo(){
+  const person = VIEW !== 'conjunto';
+  $('meCard').classList.toggle('hide', !person);
+  $('bothCard').classList.toggle('hide', person);
+  if (person) {
+    $('meCard').querySelector('h3').textContent = RO() ? 'Situación de ' + ZONES[VIEW] : 'Tu situación';
+    document.querySelectorAll('input[data-p]').forEach(i => {
+      const v = S ? n(S[i.dataset.p]) : 0;
+      i.value = v ? v : ''; i.disabled = RO() || !S;
+    });
+  } else {
+    const row = (lbl, d, cls) => `<div class="sumrow ${cls || ''}"><span>${lbl}</span><b>${eur(n(d.ahorro))}</b><b>${eur(n(d.ingresos))}</b><b>${eur(n(d.ahorroMes))}</b></div>`;
+    const a = DATA.alvaro || {}, b = DATA.nacho || {};
+    const tot = {}; PKEYS.forEach(k => { tot[k] = n(a[k]) + n(b[k]); });
+    $('bothRows').innerHTML = `<div class="sumrow head"><span></span><span>Ahorro</span><span>Sueldo</span><span>Ahorro/mes</span></div>`
+      + row('Álvaro', a) + row('Nacho', b) + row('Juntos', tot, 'tot');
+  }
+  renderMax();
 }
-document.querySelectorAll('input[data-k]').forEach(inp => inp.addEventListener('input', () => {
-  if (RO() || !S) return;
-  S[inp.dataset.k] = n(inp.value); save(); refreshCalcs();
+document.querySelectorAll('input[data-p]').forEach(i => i.addEventListener('input', () => {
+  if (RO() || !S || VIEW === 'conjunto') return;
+  S[i.dataset.p] = n(i.value); save(); renderCasas(); renderComp(); renderMax();
 }));
-function renderTipo(){
-  const t = S ? S.tipo : 'fijo';
-  document.querySelectorAll('#tipoSeg .chip').forEach(b => b.classList.toggle('on', b.dataset.tipo === t));
-  document.querySelectorAll('[data-show]').forEach(el => el.classList.toggle('hide', !el.dataset.show.split(' ').includes(t)));
-}
-document.querySelectorAll('#tipoSeg .chip').forEach(b => b.onclick = () => {
-  if (RO() || !S) return; S.tipo = b.dataset.tipo; save(); renderTipo(); refreshCalcs();
-});
-function renderPlazos(){
-  const seg = $('plazoSeg');
-  const sel = S ? S.plazos : [];
-  seg.innerHTML = PLAZOS.map(a => `<button class="chip ${sel.includes(a) ? 'on' : ''}" data-a="${a}">${a} años</button>`).join('');
-  seg.querySelectorAll('.chip').forEach(b => b.onclick = () => {
-    if (RO() || !S) return;
-    const a = +b.dataset.a;
-    if (S.plazos.includes(a)) { if (S.plazos.length > 1) S.plazos = S.plazos.filter(x => x !== a); }
-    else S.plazos.push(a);
-    save(); renderPlazos(); refreshCalcs();
-  });
-}
 function renderMax(){
   if (!S) { $('maxPrecio').textContent = '—'; $('maxHint').textContent = ''; return; }
-  const k = (1 - n(S.financiacion) / 100) + n(S.itp) / 100;
-  const max = k > 0 ? (n(S.ahorro) - gastosFijos()) / k : NaN;
-  $('maxPrecio').textContent = n(S.ahorro) > 0 && max > 0 ? eur(max) : '—';
-  $('maxHint').textContent = n(S.ahorro) > 0
-    ? `Precio máximo de casa que cubres con tu ahorro: entrada del ${pct(100 - n(S.financiacion))} más gastos.`
-    : 'Pon tu ahorro para ver hasta qué precio llegas.';
+  const F = finance(), H = S.def;
+  const plural = F.who.length > 1;
+  $('maxLbl').textContent = plural ? 'Con vuestro ahorro llegáis hasta' : (F.who[0] === ME ? 'Con tu ahorro llegas hasta' : 'Con el ahorro de ' + PEOPLE[F.who[0]] + ' llega hasta');
+  const k = (1 - n(H.financiacion) / 100) + n(H.itp) / 100;
+  const max = k > 0 ? (F.ahorro - gastosFijos(H)) / k : NaN;
+  $('maxPrecio').textContent = F.ahorro > 0 && max > 0 ? eur(max) : '—';
+  $('maxHint').textContent = F.ahorro > 0
+    ? `Precio máximo de casa que se cubre con ${eur(F.ahorro)} de ahorro: entrada del ${pct(100 - n(H.financiacion))} más gastos.`
+    : 'Pon el ahorro en «Yo» para ver hasta qué precio llega.';
 }
-function refreshCalcs(){ renderCasas(); renderComp(); renderMax(); }
 
-/* ================= persona ================= */
+/* ================= vista: hipoteca (valores para casas nuevas) ================= */
+function renderDef(){
+  const box = $('defBox');
+  if (!S) { box.innerHTML = noData(); return; }
+  box.innerHTML = hEditor();
+  bindEditor(box, S.def, () => { save(); renderMax(); });
+}
+$('applyAll').onclick = () => {
+  if (RO() || !S || !S.casas.length) return;
+  if (!confirm('¿Poner esta hipoteca en todas las casas de ' + ZONES[VIEW] + '? Se pierden los cambios que hayas hecho en cada una.')) return;
+  S.casas.forEach(c => { c.h = pickH(S.def); }); save(); renderCasas(); renderComp();
+};
+
+/* ================= cabecera ================= */
 let CUR_VIEW = 'casas';
 function renderTitle(){
-  const mine = !RO(), who = PEOPLE[VIEW];
-  const t = {
-    casas: mine ? 'Tus casas' : 'Casas de ' + who,
-    comp: mine ? 'Compara tus casas' : 'Casas de ' + who,
-    yo: mine ? 'Tus números' : 'Números de ' + who,
-    hipo: mine ? 'Tu hipoteca' : 'Hipoteca de ' + who
-  };
+  const z = VIEW, mine = z === ME;
+  const t = z === 'conjunto'
+    ? { casas: 'Casas en conjunto', comp: 'Compara en conjunto', yo: 'Vuestros números', hipo: 'Hipoteca en conjunto' }
+    : { casas: mine ? 'Tus casas' : 'Casas de ' + ZONES[z], comp: mine ? 'Compara tus casas' : 'Casas de ' + ZONES[z],
+        yo: mine ? 'Tus números' : 'Números de ' + ZONES[z], hipo: mine ? 'Tu hipoteca' : 'Hipoteca de ' + ZONES[z] };
   $('title').textContent = t[CUR_VIEW];
 }
-function renderWho(){
-  $('hello').textContent = ME ? 'Hola, ' + PEOPLE[ME] : 'Hola';
+function renderHeader(){
   $('avatar').textContent = ME ? PEOPLE[ME][0] : '·';
   $('avatar').style.background = ME === 'nacho' ? 'var(--green-soft)' : 'var(--pink-soft)';
-  $('who').innerHTML = Object.keys(PEOPLE).map(p =>
-    `<button data-p="${p}" class="${p === VIEW ? 'on' : ''}">${PEOPLE[p]}${p === ME ? '<small>tú</small>' : ''}</button>`).join('');
-  $('who').querySelectorAll('button').forEach(b => b.onclick = () => { VIEW = b.dataset.p; applyState(); });
+  const j = getJ(VIEW);
+  $('juntosBtn').classList.toggle('on', j);
+  $('juntosBtn').setAttribute('aria-pressed', j);
+  const F = finance();
+  $('counting').innerHTML = 'Contando con ' + F.who.map(p => `<b>${PEOPLE[p]}</b>`).join(' y ');
+  $('who').innerHTML = ZLIST.map(z =>
+    `<button data-z="${z}" class="${z === VIEW ? 'on' : ''}">${ZONES[z]}${z === ME ? '<small>tú</small>' : ''}</button>`).join('');
+  $('who').querySelectorAll('button').forEach(b => b.onclick = () => { VIEW = b.dataset.z; applyState(); });
   $('roBanner').classList.toggle('on', RO());
-  $('roText').textContent = `Estás viendo lo de ${PEOPLE[VIEW]} · solo lectura`;
+  $('roText').textContent = `Estás viendo lo de ${ZONES[VIEW]} · solo lectura`;
   document.body.classList.toggle('readonly', RO());
   renderTitle();
 }
+$('juntosBtn').onclick = () => { setJ(VIEW, !getJ(VIEW)); renderHeader(); renderCasas(); renderComp(); renderYo(); };
+
 function applyState(){
   S = DATA[VIEW];
-  renderWho(); fillInputs(); renderTipo(); renderPlazos(); renderCasas(); renderComp(); renderMax();
+  renderHeader(); renderCasas(); renderComp(); renderYo(); renderDef();
 }
 function choose(p){
   ME = p; VIEW = p; LS.set('hipo-yo', p);
-  if (!DATA[p]) { DATA[p] = freshPerson(); DATA[p].updatedAt = 0; saveLocal(p); }
+  if (!DATA[p]) { DATA[p] = fresh(p); saveLocal(p); }
   $('gate').classList.add('hide');
   applyState(); renderSync();
   if (cfg.token) pullAll();
@@ -716,7 +813,7 @@ $('importBtn').onclick = () => { if (!RO()) $('importFile').click(); };
 $('importFile').onchange = () => {
   const f = $('importFile').files[0]; if (!f) return;
   f.text().then(t => {
-    try { DATA[ME] = normalize(JSON.parse(t)); S = DATA[ME]; save(); applyState(); } catch (e) {}
+    try { DATA[VIEW] = normalize(JSON.parse(t), VIEW); S = DATA[VIEW]; save(); applyState(); } catch (e) {}
     $('importFile').value = '';
   });
 };
@@ -724,9 +821,11 @@ $('importFile').onchange = () => {
 /* ================= sincronización (repo privado de GitHub) ================= */
 let cfg = {};
 try { cfg = JSON.parse(LS.get('hipo-sync') || LS.get('hipotecas-sync') || '{}'); } catch (e) {}
-const sha = { alvaro: null, nacho: null };
+const sha = {};
+const dirty = new Set();
 let pushTimer = null, busy = false;
-const fileOf = p => `datos-${p}.json`;
+const fileOf = z => `datos-${z}.json`;
+const editable = z => z === 'conjunto' || z === ME;
 
 function b64enc(str){ const b = new TextEncoder().encode(str); let s = ''; b.forEach(x => s += String.fromCharCode(x)); return btoa(s); }
 function b64dec(b64){ const s = atob(b64.replace(/\n/g, '')); return new TextDecoder().decode(Uint8Array.from(s, c => c.charCodeAt(0))); }
@@ -756,79 +855,92 @@ async function getFile(name){
   return { sha: j.sha, data: JSON.parse(b64dec(j.content)) };
 }
 
-async function pullPerson(p){
-  let f = await getFile(fileOf(p));
+async function pullZone(z){
+  let f = await getFile(fileOf(z));
   if (f.error) { status(errText(f.error), true); return false; }
-  if (f.missing && p === 'alvaro') { // datos de la versión anterior de la app
+  if (f.missing && z === 'alvaro') {
     const old = await getFile('datos.json');
     if (old.data) f = { missing: true, legacy: old.data };
   }
-  if (p === ME) {
-    const local = DATA[ME];
-    const remote = f.data || f.legacy;
-    sha[p] = f.sha || null;
-    if (remote && (remote.updatedAt || 0) > (local.updatedAt || 0)) {
-      DATA[ME] = normalize(remote); saveLocal(ME);
-      if (f.legacy) return await push();
-      return true;
-    }
-    if (f.missing || (remote && (remote.updatedAt || 0) < (local.updatedAt || 0))) return await push();
+  sha[z] = f.sha || null;
+  const remote = f.data || f.legacy;
+  if (editable(z)) {
+    const local = DATA[z];
+    const lt = local ? (local.updatedAt || 0) : 0, rt = remote ? (remote.updatedAt || 0) : -1;
+    if (remote && rt > lt) { DATA[z] = normalize(remote, z); saveLocal(z); if (f.legacy) dirty.add(z); }
+    else if (f.missing) { if (local && (lt > 0 || z === ME)) dirty.add(z); }
+    else if (rt < lt) dirty.add(z);
     return true;
   }
-  if (f.data) { DATA[p] = normalize(f.data); saveLocal(p); }
+  if (remote) { DATA[z] = normalize(remote, z); saveLocal(z); }
   return true;
 }
 
-async function pullAll(){
-  if (!cfg.token || !ME) return false;
-  try {
-    const repo = await gh('');
-    if (!repo.ok) {
-      if (repo.status === 404) {
-        const u = await fetch('https://api.github.com/user', { headers: { 'Authorization': 'Bearer ' + cfg.token } });
-        if (u.status === 401) { status('El token no es válido: revisa que lo hayas copiado entero.', true); return false; }
-        if (u.ok) {
-          const login = (await u.json()).login || '';
-          if (login && login.toLowerCase() !== cfg.owner.toLowerCase()) { status(`Ese token es de la cuenta «${login}». Pon ese usuario en «Usuario de GitHub».`, true); return false; }
-        }
-        status(`El token no tiene acceso a «${cfg.repo}». En GitHub, edita el token: Repository access → Only select repositories → marca ${cfg.repo}.`, true); return false;
-      }
-      status(errText(repo), true); return false;
+async function checkRepo(){
+  const repo = await gh('');
+  if (repo.ok) return true;
+  if (repo.status === 404) {
+    const u = await fetch('https://api.github.com/user', { headers: { 'Authorization': 'Bearer ' + cfg.token } });
+    if (u.status === 401) { status('El token no es válido: revisa que lo hayas copiado entero.', true); return false; }
+    if (u.ok) {
+      const login = (await u.json()).login || '';
+      if (login && login.toLowerCase() !== cfg.owner.toLowerCase()) { status(`Ese token es de la cuenta «${login}». Pon ese usuario en «Usuario de GitHub».`, true); return false; }
     }
-    const a = await pullPerson(ME);
-    const b = await pullPerson(OTHER(ME));
-    applyState();
-    if (a && b) okStatus();
-    return a && b;
-  } catch (e) { status(OFFLINE, true); return false; }
+    status(`El token no tiene acceso a «${cfg.repo}». En GitHub, edita el token: Repository access → Only select repositories → marca ${cfg.repo}.`, true);
+    return false;
+  }
+  status(errText(repo), true); return false;
 }
 
-async function push(retry){
+async function pullAll(){
+  if (!cfg.token || !ME || busy) return false;
+  busy = true;
+  let ok = true;
+  try {
+    if (!(await checkRepo())) return false;
+    for (const z of ZLIST) ok = (await pullZone(z)) && ok;
+    applyState();
+  } catch (e) { status(OFFLINE, true); return false; }
+  finally { busy = false; }
+  if (dirty.size) return await pushDirty();
+  if (ok) okStatus();
+  return ok;
+}
+
+async function pushOne(z, retry){
+  const body = { message: 'Datos de ' + ZONES[z], content: b64enc(JSON.stringify(DATA[z], null, 2)) };
+  if (sha[z]) body.sha = sha[z];
+  const r = await gh('/contents/' + fileOf(z), 'PUT', body);
+  if ((r.status === 409 || r.status === 422) && !retry) {
+    const f = await getFile(fileOf(z));
+    if (f.data) {
+      sha[z] = f.sha;
+      if ((f.data.updatedAt || 0) > (DATA[z].updatedAt || 0)) { DATA[z] = normalize(f.data, z); saveLocal(z); applyState(); return true; }
+    }
+    return pushOne(z, true);
+  }
+  if (!r.ok) { status(errText(r), true); return false; }
+  sha[z] = (await r.json()).content.sha;
+  return true;
+}
+async function pushDirty(){
   if (!cfg.token || !ME) return false;
   if (busy) { schedulePush(); return true; }
   busy = true;
   try {
-    const body = { message: 'Datos de ' + PEOPLE[ME], content: b64enc(JSON.stringify(DATA[ME], null, 2)) };
-    if (sha[ME]) body.sha = sha[ME];
-    const r = await gh('/contents/' + fileOf(ME), 'PUT', body);
-    if ((r.status === 409 || r.status === 422) && !retry) {
-      const f = await getFile(fileOf(ME));
-      busy = false;
-      if (f.data) {
-        sha[ME] = f.sha;
-        if ((f.data.updatedAt || 0) > (DATA[ME].updatedAt || 0)) { DATA[ME] = normalize(f.data); saveLocal(ME); applyState(); okStatus(); return true; }
-      }
-      return push(true);
+    for (const z of [...dirty]) {
+      if (!editable(z) || !DATA[z]) { dirty.delete(z); continue; }
+      if (!(await pushOne(z))) return false;
+      dirty.delete(z);
     }
-    if (!r.ok) { status(errText(r), true); return false; }
-    sha[ME] = (await r.json()).content.sha; okStatus(); return true;
+    okStatus(); return true;
   } catch (e) { status(OFFLINE, true); return false; }
   finally { busy = false; }
 }
 function schedulePush(){
   if (!cfg.token) return;
   clearTimeout(pushTimer); status('Guardando…');
-  pushTimer = setTimeout(push, 1500);
+  pushTimer = setTimeout(pushDirty, 1500);
 }
 
 function renderSync(){
@@ -837,8 +949,8 @@ function renderSync(){
   ['syOwner', 'syRepo', 'syToken'].forEach(i => { $(i).disabled = on; });
   $('syConnect').classList.toggle('hide', on); $('syOff').classList.toggle('hide', !on);
   $('syMsg').textContent = on
-    ? `Conectado a ${cfg.owner}/${cfg.repo}. Tus cambios se guardan solos y ves los de ${PEOPLE[OTHER(ME || 'alvaro')]}.`
-    : 'Conecta un repo privado de GitHub para tener tus datos en todos tus aparatos y ver los del otro.';
+    ? `Conectado a ${cfg.owner}/${cfg.repo}. Tus cambios y los de «Conjunto» se guardan solos.`
+    : 'Conecta un repo privado de GitHub para tener los datos en todos vuestros aparatos.';
   if (!on) status('');
 }
 $('syConnect').onclick = async () => {
@@ -851,7 +963,7 @@ $('syConnect').onclick = async () => {
   else { $('syMsg').textContent = $('syncLine').textContent; cfg = {}; }
 };
 $('syOff').onclick = () => { cfg = {}; LS.del('hipo-sync'); LS.del('hipotecas-sync'); renderSync(); };
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !busy && cfg.token) pullAll(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cfg.token) pullAll(); });
 
 /* ================= apariencia ================= */
 function renderTema(){ document.querySelectorAll('#temaSeg .chip').forEach(b => b.classList.toggle('on', b.dataset.t === getTema())); }
@@ -860,7 +972,7 @@ renderTema();
 
 /* ================= arranque ================= */
 if (ME) {
-  if (!DATA[ME]) { DATA[ME] = freshPerson(); saveLocal(ME); }
+  if (!DATA[ME]) { DATA[ME] = fresh(ME); saveLocal(ME); }
   applyState(); renderSync();
   if (cfg.token) { status('Sincronizando…'); pullAll(); }
 } else {
