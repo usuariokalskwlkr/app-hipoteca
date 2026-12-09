@@ -192,9 +192,19 @@
   html.dark .hc-ic{background:rgba(255,255,255,.7)}
 
 
-  .readonly input,.readonly #tipoSeg .chip,.readonly #plazoSeg .chip{pointer-events:none}
+  .readonly #v-yo input[data-p],.readonly #defBox input,.readonly #defBox .chip{pointer-events:none}
   .readonly .rw{display:none!important}
-  .readonly #syncBox input{pointer-events:auto}
+  .hed input:disabled,.body input:disabled{-webkit-text-fill-color:currentColor;opacity:1}
+  .badge{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:800;letter-spacing:.02em;background:rgba(255,255,255,.7);color:#111;border-radius:999px;padding:3px 9px}
+  .hc-t .hc-sub{display:block}
+  .hc-t .badge{font-size:12px;font-weight:800;color:#111}
+  .rohint{font-size:14px;font-weight:700;color:var(--muted);margin-top:0;margin-bottom:12px}
+  .sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+  .sheet-in{width:100%;max-width:480px;background:var(--bg);border-radius:30px;padding:22px 18px calc(env(safe-area-inset-bottom) + 12px);animation:up .18s ease-out}
+  .sheet-in h3{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:4px 4px 16px}
+  .sheet .pick{color:#111}
+  .sheet .linkbtn{width:100%;text-align:center}
+  @keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 
   /* v5: juntos, conjunto, hipoteca por casa */
   .jt{display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,.72);border-radius:999px;padding:6px 16px 6px 6px;font-weight:700;font-size:15px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -383,16 +393,27 @@ function pickH(o){
   h.plazos = Array.isArray(h.plazos) && h.plazos.length ? [...h.plazos] : [20, 25, 30];
   return h;
 }
+const SCHEMA = 3;
+const EXAMPLE_ID = 'casa-ejemplo';
+const example = def => ({ id: EXAMPLE_ID, nombre: 'Casa 1', precio: 250000, nota: '', color: 0, h: pickH(def) });
 function normalize(d, z){
   d = d || {};
-  const s = { updatedAt: d.updatedAt || 0, compPlazo: d.compPlazo || 30, def: pickH(d.def || d), casas: [] };
+  const old = d.schema !== SCHEMA;
+  const s = { schema: SCHEMA, updatedAt: d.updatedAt || 0, compPlazo: d.compPlazo || 30, def: pickH(d.def || d), casas: [] };
   if (z !== 'conjunto') PKEYS.forEach(k => { s[k] = d[k] !== undefined ? d[k] : 0; });
+  if (old) {
+    // versión anterior: se borran las casas y queda una de ejemplo conjunta
+    s.casas = z === 'conjunto' ? [example(s.def)] : [];
+    Object.defineProperty(s, '_migrated', { value: true, enumerable: false });
+    return s;
+  }
   s.casas = (d.casas || []).map((c, i) => ({
     id: c.id || uid(), nombre: c.nombre || '', precio: c.precio || 0, nota: c.nota || '',
     color: c.color !== undefined ? c.color : i % COLORS.length, h: pickH(c.h || s.def)
   }));
   return s;
 }
+function saveLocal(z){ if (DATA[z]) LS.set(key(z), JSON.stringify(DATA[z])); }
 function loadZone(z){
   let raw = LS.get(key(z));
   if (!raw && z === 'alvaro') raw = LS.get('hipotecas-v1');
@@ -400,8 +421,8 @@ function loadZone(z){
   try { return normalize(JSON.parse(raw), z); } catch (e) { return null; }
 }
 function fresh(z){
-  const s = normalize({}, z);
-  if (z !== 'conjunto') s.casas = [{ id: uid(), nombre: 'Casa 1', precio: 250000, nota: '', color: 0, h: pickH(s.def) }];
+  const s = normalize({ schema: SCHEMA }, z);
+  if (z === 'conjunto') s.casas = [example(s.def)];
   return s;
 }
 
@@ -409,14 +430,16 @@ let ME = LS.get('hipo-yo'); if (!PEOPLE[ME]) ME = null;
 let VIEW = ME || 'alvaro';
 const DATA = { alvaro: loadZone('alvaro'), nacho: loadZone('nacho'), conjunto: loadZone('conjunto') };
 if (!DATA.conjunto) DATA.conjunto = fresh('conjunto');
+const MIGRATED = ZLIST.filter(z => DATA[z] && DATA[z]._migrated);
+MIGRATED.forEach(z => saveLocal(z));
 let S = DATA[VIEW];
 const active = { alvaro: undefined, nacho: undefined, conjunto: undefined };
 const RO = () => VIEW !== 'conjunto' && VIEW !== ME;
-const saveLocal = z => { if (DATA[z]) LS.set(key(z), JSON.stringify(DATA[z])); };
-function save(){
-  if (RO() || !S) return;
-  S.updatedAt = Date.now(); saveLocal(VIEW); dirty.add(VIEW); schedulePush();
+function saveZone(z){
+  if (!DATA[z] || !(z === 'conjunto' || z === ME)) return;
+  DATA[z].updatedAt = Date.now(); saveLocal(z); dirty.add(z); schedulePush();
 }
+function save(){ if (!RO() && S) saveZone(VIEW); }
 
 /* ---------- juntos ---------- */
 function getJ(z){ const v = LS.get('hipo-juntos-' + z); return v === null ? z === 'conjunto' : v === '1'; }
@@ -502,7 +525,8 @@ function hEditor(){
     </div>
     <p class="hint">El ITP depende de la comunidad (en Madrid, 6 %). Notaría, registro, gestoría y tasación son estimaciones: pon lo que te presupuesten.</p>`;
 }
-function bindEditor(root, H, onChange){
+function bindEditor(root, H, onChange, ed){
+  const RO2 = () => !ed;
   const paint = () => {
     root.querySelectorAll('.tipo .chip').forEach(b => b.classList.toggle('on', b.dataset.tipo === H.tipo));
     root.querySelectorAll('.plz .chip').forEach(b => b.classList.toggle('on', H.plazos.includes(+b.dataset.a)));
@@ -512,12 +536,12 @@ function bindEditor(root, H, onChange){
     const k = i.dataset.k;
     i.value = H[k] === 0 && k === 'otros' ? '' : H[k];
     if (k === 'otros') i.placeholder = '0';
-    i.disabled = RO();
-    i.oninput = () => { if (RO()) return; H[k] = n(i.value); onChange(); };
+    i.disabled = RO2();
+    i.oninput = () => { if (RO2()) return; H[k] = n(i.value); onChange(); };
   });
-  root.querySelectorAll('.tipo .chip').forEach(b => b.onclick = () => { if (RO()) return; H.tipo = b.dataset.tipo; paint(); onChange(); });
+  root.querySelectorAll('.tipo .chip').forEach(b => b.onclick = () => { if (RO2()) return; H.tipo = b.dataset.tipo; paint(); onChange(); });
   root.querySelectorAll('.plz .chip').forEach(b => b.onclick = () => {
-    if (RO()) return;
+    if (RO2()) return;
     const a = +b.dataset.a;
     if (H.plazos.includes(a)) { if (H.plazos.length > 1) H.plazos = H.plazos.filter(x => x !== a); } else H.plazos.push(a);
     paint(); onChange();
@@ -529,11 +553,20 @@ function bindEditor(root, H, onChange){
 const ICON_HOUSE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>';
 const CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>';
 
+function allCasas(){ return ZLIST.flatMap(z => DATA[z] ? DATA[z].casas : []); }
 function nextName(){
   let max = 0;
-  S.casas.forEach(c => { const m = /^casa\s+(\d+)\s*$/i.exec(c.nombre || ''); if (m) max = Math.max(max, +m[1]); });
+  allCasas().forEach(c => { const m = /^casa\s+(\d+)\s*$/i.exec(c.nombre || ''); if (m) max = Math.max(max, +m[1]); });
   return 'Casa ' + (max + 1);
 }
+// casas que se ven en la zona actual: las conjuntas y, en la zona de una persona, sus casas en solitario
+function items(){
+  const list = (DATA.conjunto ? DATA.conjunto.casas : []).map(c => ({ c, owner: 'conjunto' }));
+  if (VIEW !== 'conjunto' && DATA[VIEW]) DATA[VIEW].casas.forEach(c => list.push({ c, owner: VIEW }));
+  return list;
+}
+const canEdit = owner => !!ME && (owner === 'conjunto' || owner === ME);
+const ownerLabel = owner => owner === 'conjunto' ? 'Conjunta' : 'Solo ' + PEOPLE[owner];
 function noData(){
   return `<div class="empty"><b>${ZONES[VIEW]} aún no tiene datos</b><p>Aparecerán aquí cuando ${ZONES[VIEW]} abra la app en su aparato y la conecte al mismo repo.</p></div>`;
 }
@@ -541,28 +574,69 @@ function subLine(c, F){
   const precio = n(c.precio);
   if (!precio) return 'Sin precio';
   const r = calcCasa(precio, c.h, F);
-  return eur(precio) + ' · ' + (r.diff >= 0 ? 'te llega' : 'faltan ' + eur(-r.diff));
+  return eur(precio) + ' · ' + (r.diff >= 0 ? 'llega' : 'faltan ' + eur(-r.diff));
 }
+
+/* ---------- ¿conjunta o en solitario? ---------- */
+function askType(title){
+  return new Promise(resolve => {
+    const el = document.createElement('div');
+    el.className = 'sheet';
+    el.innerHTML = `<div class="sheet-in">
+      <h3>${title}</h3>
+      <button class="pick" data-t="conjunto" style="background:var(--lilac)"><span><b>Conjunta</b><small>La veis los dos y la podéis cambiar los dos</small></span><span class="arr">→</span></button>
+      <button class="pick" data-t="solo" style="background:${ME === 'nacho' ? 'var(--green-soft)' : 'var(--pink-soft)'}"><span><b>En solitario</b><small>Solo tuya · ${PEOPLE[ME === 'alvaro' ? 'nacho' : 'alvaro']} la ve en solo lectura</small></span><span class="arr">→</span></button>
+      <button class="linkbtn" data-t="">Cancelar</button>
+    </div>`;
+    el.onclick = e => {
+      const b = e.target.closest('[data-t]');
+      if (!b && e.target !== el) return;
+      el.remove(); resolve(b ? (b.dataset.t === 'solo' ? ME : b.dataset.t || null) : null);
+    };
+    document.body.appendChild(el);
+  });
+}
+async function createHouse(base){
+  if (!ME) return;
+  const owner = VIEW === 'conjunto' && !base ? 'conjunto'
+    : await askType(base ? '¿La copia es conjunta o en solitario?' : '¿Casa conjunta o en solitario?');
+  if (!owner) return;
+  const src = base || { precio: 0, nota: '', h: (S || DATA[ME]).def, color: allCasas().length };
+  const c = { id: uid(), nombre: nextName(), precio: src.precio, nota: src.nota, color: ((src.color || 0) + (base ? 1 : 0)) % COLORS.length, h: pickH(src.h) };
+  const list = DATA[owner].casas;
+  const idx = base ? list.findIndex(x => x.id === base.id) : -1;
+  if (idx >= 0) list.splice(idx + 1, 0, c); else list.push(c);
+  saveZone(owner);
+  if (owner !== 'conjunto' && VIEW !== owner) { VIEW = owner; }
+  active[VIEW] = c.id;
+  applyState();
+  const el = $('stack').querySelector('.hc.open');
+  if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (!base) { const pi = $('stack').querySelector('.hc.open .pin input'); if (pi) pi.focus(); }
+}
+
 function renderCasas(){
   const stack = $('stack');
-  if (!S) { stack.innerHTML = noData(); return; }
+  const list = items();
   const F = finance();
-  if (active[VIEW] && !S.casas.find(c => c.id === active[VIEW])) active[VIEW] = undefined;
-  if (active[VIEW] === undefined) active[VIEW] = S.casas[0] ? S.casas[0].id : null;
+  if (active[VIEW] && !list.find(x => x.c.id === active[VIEW])) active[VIEW] = undefined;
+  if (active[VIEW] === undefined) active[VIEW] = list[0] ? list[0].c.id : null;
+  const canAdd = !!ME && (VIEW === 'conjunto' || VIEW === ME);
 
-  stack.innerHTML = S.casas.map(c => {
+  stack.innerHTML = list.map(({ c, owner }) => {
     const open = c.id === active[VIEW];
     const done = n(c.precio) > 0 && calcCasa(n(c.precio), c.h, F).diff >= 0;
-    return `<div class="hc ${open ? 'open' : ''}" data-id="${c.id}" style="background:${COLORS[c.color % COLORS.length]}">
+    const badge = VIEW === 'conjunto' ? '' : `<span class="badge">${ownerLabel(owner)}</span>`;
+    return `<div class="hc ${open ? 'open' : ''}" data-id="${c.id}" data-owner="${owner}" style="background:${COLORS[c.color % COLORS.length]}">
       <button class="hc-head">
         <span class="hc-ic">${ICON_HOUSE}</span>
-        <span class="hc-t"><b>${esc(c.nombre || 'Sin nombre')}</b><span class="hc-sub">${subLine(c, F)}</span></span>
+        <span class="hc-t"><b>${esc(c.nombre || 'Sin nombre')}</b><span class="hc-sub">${subLine(c, F)}</span>${badge}</span>
         <span class="dot ${done ? 'done' : ''}">${done ? CHECK : ''}</span>
       </button>
       ${open ? '<div class="body"></div>' : ''}
     </div>`;
-  }).join('') + (S.casas.length ? '' : `<div class="empty"><b>Sin casas</b><p>${RO() ? 'Todavía no hay ninguna.' : 'Añade la primera.'}</p></div>`)
-    + (RO() ? '' : `<button class="add" id="addHouse">＋ Añadir casa</button>`);
+  }).join('') + (list.length ? '' : `<div class="empty"><b>Sin casas</b><p>${canAdd ? 'Añade la primera.' : 'Todavía no hay ninguna.'}</p></div>`)
+    + (canAdd ? `<button class="add" id="addHouse">＋ Añadir casa</button>` : '');
 
   stack.querySelectorAll('.hc-head').forEach(h => h.onclick = () => {
     const id = h.parentElement.dataset.id;
@@ -570,19 +644,18 @@ function renderCasas(){
     renderCasas();
   });
   const add = $('addHouse');
-  if (add) add.onclick = () => {
-    const c = { id: uid(), nombre: nextName(), precio: 0, nota: '', color: S.casas.length % COLORS.length, h: pickH(S.def) };
-    S.casas.push(c); active[VIEW] = c.id; save(); renderCasas(); renderComp();
-    const pi = stack.querySelector('.pin input'); if (pi) { pi.focus(); pi.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-  };
+  if (add) add.onclick = () => createHouse(null);
   const openEl = stack.querySelector('.hc.open');
-  if (openEl) renderBody(openEl, S.casas.find(x => x.id === active[VIEW]));
+  if (openEl) { const it = list.find(x => x.c.id === active[VIEW]); renderBody(openEl, it.c, it.owner); }
 }
 
-function renderBody(card, c){
+function renderBody(card, c, owner){
   const body = card.querySelector('.body');
-  const dis = RO() ? 'disabled' : '';
+  const ed = canEdit(owner);
+  const dis = ed ? '' : 'disabled';
+  const touch = () => saveZone(owner);
   body.innerHTML = `
+    ${ed ? '' : `<div class="w rohint">Casa en solitario de ${PEOPLE[owner]} · solo lectura</div>`}
     <div class="w">
       <label class="lbl">Precio</label>
       <div class="pin"><input type="text" inputmode="numeric" value="${fmtNum(n(c.precio))}" placeholder="0" ${dis}><span>€</span></div>
@@ -597,32 +670,31 @@ function renderBody(card, c){
       <summary><b>Hipoteca de esta casa</b><span class="hsum">${hSummary(c.h)}</span></summary>
       <div class="hed">${hEditor()}</div>
     </details>
-    <div class="foot rw">
-      <div class="swatches">${COLORS.map((col, i) => `<button data-i="${i}" class="${i === c.color % COLORS.length ? 'on' : ''}" style="background:${col}" aria-label="Color"></button>`).join('')}</div>
-      <div class="acts"><button class="dup">Duplicar</button><button class="del">Eliminar</button></div>
+    <div class="foot">
+      ${ed ? `<div class="swatches">${COLORS.map((col, i) => `<button data-i="${i}" class="${i === c.color % COLORS.length ? 'on' : ''}" style="background:${col}" aria-label="Color"></button>`).join('')}</div>` : '<span></span>'}
+      <div class="acts">${ME ? '<button class="dup">Duplicar</button>' : ''}${ed ? '<button class="del">Eliminar</button>' : ''}</div>
     </div>`;
   const [nm, nt, pr] = [body.querySelector('.name'), body.querySelector('.noteIn'), body.querySelector('.pin input')];
   const head = card.querySelector('.hc-t');
-  nm.oninput = () => { c.nombre = nm.value; save(); head.querySelector('b').textContent = c.nombre || 'Sin nombre'; renderComp(); };
-  nt.oninput = () => { c.nota = nt.value; save(); };
+  nm.oninput = () => { if (!ed) return; c.nombre = nm.value; touch(); head.querySelector('b').textContent = c.nombre || 'Sin nombre'; renderComp(); };
+  nt.oninput = () => { if (!ed) return; c.nota = nt.value; touch(); };
   pr.oninput = () => {
+    if (!ed) return;
     const digits = pr.value.replace(/\D/g, '');
     c.precio = digits ? +digits : 0; pr.value = fmtNum(c.precio); fitPin(pr);
-    save(); renderCalc(card, c); renderComp();
+    touch(); renderCalc(card, c); renderComp();
   };
   bindEditor(body.querySelector('.hed'), c.h, () => {
-    save(); body.querySelector('.hsum').textContent = hSummary(c.h); renderCalc(card, c); renderComp();
-  });
-  body.querySelectorAll('.swatches button').forEach(b => b.onclick = () => { c.color = +b.dataset.i; save(); renderCasas(); renderComp(); });
-  body.querySelector('.dup').onclick = () => {
-    const copy = { id: uid(), nombre: nextName(), precio: c.precio, nota: c.nota, color: (c.color + 1) % COLORS.length, h: pickH(c.h) };
-    const idx = S.casas.findIndex(x => x.id === c.id);
-    S.casas.splice(idx + 1, 0, copy); active[VIEW] = copy.id; save(); renderCasas(); renderComp();
-    const el = $('stack').querySelector('.hc.open'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  };
-  body.querySelector('.del').onclick = () => {
-    if (!confirm('¿Eliminar «' + (c.nombre || 'esta casa') + '»?')) return;
-    S.casas = S.casas.filter(x => x.id !== c.id); active[VIEW] = undefined; save(); renderCasas(); renderComp();
+    touch(); body.querySelector('.hsum').textContent = hSummary(c.h); renderCalc(card, c); renderComp();
+  }, ed);
+  body.querySelectorAll('.swatches button').forEach(b => b.onclick = () => { c.color = +b.dataset.i; touch(); renderCasas(); renderComp(); });
+  const dup = body.querySelector('.dup');
+  if (dup) dup.onclick = () => createHouse(c);
+  const del = body.querySelector('.del');
+  if (del) del.onclick = () => {
+    const msg = owner === 'conjunto' ? '¿Eliminar «' + (c.nombre || 'esta casa') + '»? Es conjunta: desaparece para los dos.' : '¿Eliminar «' + (c.nombre || 'esta casa') + '»?';
+    if (!confirm(msg)) return;
+    DATA[owner].casas = DATA[owner].casas.filter(x => x.id !== c.id); active[VIEW] = undefined; touch(); renderCasas(); renderComp();
   };
   fitPin(pr);
   renderCalc(card, c);
@@ -671,21 +743,23 @@ function renderCalc(card, c){
 }
 
 /* ================= vista: comparar ================= */
+let COMP_PLAZO = 30;
 function renderComp(){
   const grid = $('compGrid'), seg = $('compPlazos'), bars = $('compBars'), chart = $('compChartCard');
-  if (!S) { chart.classList.add('hide'); grid.style.display = 'block'; grid.innerHTML = noData(); return; }
-  const casas = S.casas.filter(c => n(c.precio) > 0);
+  const casas = items().map(x => x.c).filter(c => n(c.precio) > 0);
   if (!casas.length) {
     chart.classList.add('hide'); grid.style.display = 'block';
     grid.innerHTML = `<div class="empty"><b>Nada que comparar</b><p>Añade casas con precio.</p></div>`; return;
   }
   const F = finance();
   const plazos = [...new Set(casas.flatMap(c => c.h.plazos))].sort((a, b) => a - b);
-  if (!plazos.includes(S.compPlazo)) S.compPlazo = plazos[plazos.length - 1];
-  seg.innerHTML = plazos.map(a => `<button class="chip ${a === S.compPlazo ? 'on' : ''}" data-a="${a}">${a} años</button>`).join('');
-  seg.querySelectorAll('.chip').forEach(b => b.onclick = () => { S.compPlazo = +b.dataset.a; saveLocal(VIEW); renderComp(); });
+  let cp = S ? S.compPlazo : COMP_PLAZO;
+  if (!plazos.includes(cp)) cp = plazos[plazos.length - 1];
+  COMP_PLAZO = cp;
+  seg.innerHTML = plazos.map(a => `<button class="chip ${a === cp ? 'on' : ''}" data-a="${a}">${a} años</button>`).join('');
+  seg.querySelectorAll('.chip').forEach(b => b.onclick = () => { if (S) { S.compPlazo = +b.dataset.a; saveLocal(VIEW); } COMP_PLAZO = +b.dataset.a; renderComp(); });
   chart.classList.remove('hide'); grid.style.display = '';
-  const data = casas.map(c => { const r = calcCasa(n(c.precio), c.h, F); return { c, r, s: simular(r.hipoteca, S.compPlazo, c.h) }; });
+  const data = casas.map(c => { const r = calcCasa(n(c.precio), c.h, F); return { c, r, s: simular(r.hipoteca, cp, c.h) }; });
   const max = Math.max(...data.map(d => d.s.c1)) || 1;
   bars.innerHTML = data.map(d => `<div class="b"><div class="col" style="height:${Math.max(20, d.s.c1 / max * 100)}%;background:${COLORS[d.c.color % COLORS.length]}">${fmtNum(d.s.c1)}</div><small>${esc(d.c.nombre || 'Sin nombre')}</small></div>`).join('');
   grid.innerHTML = data.map(({ c, r, s }) => {
@@ -742,12 +816,16 @@ function renderDef(){
   const box = $('defBox');
   if (!S) { box.innerHTML = noData(); return; }
   box.innerHTML = hEditor();
-  bindEditor(box, S.def, () => { save(); renderMax(); });
+  bindEditor(box, S.def, () => { save(); renderMax(); }, !RO() && !!ME);
 }
 $('applyAll').onclick = () => {
-  if (RO() || !S || !S.casas.length) return;
-  if (!confirm('¿Poner esta hipoteca en todas las casas de ' + ZONES[VIEW] + '? Se pierden los cambios que hayas hecho en cada una.')) return;
-  S.casas.forEach(c => { c.h = pickH(S.def); }); save(); renderCasas(); renderComp();
+  if (RO() || !S) return;
+  const list = items().filter(x => canEdit(x.owner));
+  if (!list.length) return;
+  if (!confirm('¿Poner esta hipoteca en las ' + list.length + ' casas de esta zona? Incluye las conjuntas, así que también cambia para el otro.')) return;
+  const owners = new Set();
+  list.forEach(({ c, owner }) => { c.h = pickH(S.def); owners.add(owner); });
+  owners.forEach(saveZone); renderCasas(); renderComp();
 };
 
 /* ================= cabecera ================= */
@@ -772,7 +850,7 @@ function renderHeader(){
     `<button data-z="${z}" class="${z === VIEW ? 'on' : ''}">${ZONES[z]}${z === ME ? '<small>tú</small>' : ''}</button>`).join('');
   $('who').querySelectorAll('button').forEach(b => b.onclick = () => { VIEW = b.dataset.z; applyState(); });
   $('roBanner').classList.toggle('on', RO());
-  $('roText').textContent = `Estás viendo lo de ${ZONES[VIEW]} · solo lectura`;
+  $('roText').textContent = `Zona de ${ZONES[VIEW]}: sus casas en solitario y sus números son solo lectura. Las conjuntas sí las puedes cambiar.`;
   document.body.classList.toggle('readonly', RO());
   renderTitle();
 }
@@ -867,9 +945,13 @@ async function pullZone(z){
   if (editable(z)) {
     const local = DATA[z];
     const lt = local ? (local.updatedAt || 0) : 0, rt = remote ? (remote.updatedAt || 0) : -1;
-    if (remote && rt > lt) { DATA[z] = normalize(remote, z); saveLocal(z); if (f.legacy) dirty.add(z); }
-    else if (f.missing) { if (local && (lt > 0 || z === ME)) dirty.add(z); }
-    else if (rt < lt) dirty.add(z);
+    if (f.missing && !f.legacy) { if (local) dirty.add(z); return true; }
+    const nr = normalize(remote, z);
+    if (rt >= lt || nr._migrated) {
+      const keepLocal = nr._migrated && local && !local._migrated && lt > rt;
+      if (!keepLocal) { DATA[z] = nr; saveLocal(z); }
+      if (nr._migrated || f.legacy) dirty.add(z);
+    } else dirty.add(z);
     return true;
   }
   if (remote) { DATA[z] = normalize(remote, z); saveLocal(z); }
@@ -971,6 +1053,7 @@ document.querySelectorAll('#temaSeg .chip').forEach(b => b.onclick = () => { set
 renderTema();
 
 /* ================= arranque ================= */
+MIGRATED.forEach(z => { if (z === 'conjunto' || z === ME) dirty.add(z); });
 if (ME) {
   if (!DATA[ME]) { DATA[ME] = fresh(ME); saveLocal(ME); }
   applyState(); renderSync();
